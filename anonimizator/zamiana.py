@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 
 from . import chronione, firmy
-from .odmiana import rdzenie_osoby, wzorzec_osoby
+from .odmiana import jest_terminem_umownym, rdzenie_osoby, wzorzec_osoby
 
 
 @dataclass(frozen=True)
@@ -86,7 +86,7 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
                 variants.append((pattern, token, typ, tekst, tekst, candidate.get("zrodlo", zrodlo)))
             words = re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", tekst, re.UNICODE)
             for word in words:
-                word_pattern = wzorzec_osoby(word)
+                word_pattern = None if jest_terminem_umownym(word) else wzorzec_osoby(word)
                 if word_pattern:
                     variants.append((word_pattern, token, typ, word, tekst, candidate.get("zrodlo", zrodlo)))
         elif typ == "firma":

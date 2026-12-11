@@ -3,7 +3,7 @@
 import re
 
 from .odmiana import (
-    FORMY_PRAWNE, ODSTEP_RAW, nazwa_bez_formy_prawnej, rdzenie_osoby,
+    FORMY_PRAWNE, ODSTEP_RAW, jest_terminem_umownym, nazwa_bez_formy_prawnej, rdzenie_osoby,
     wzorzec_form_prawnych, wzorzec_osoby,
 )
 
@@ -55,13 +55,24 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None, *, raw: bool = False) 
         start, end = match.span()
         if not words:
             continue
-        if words[0].casefold() in {item.casefold() for item in STOP_FIRMY}:
-            # Słowo etykiety, jeśli stoi na początku, nie jest częścią nazwy.
-            label = re.match(rf"(?i)^{re.escape(words[0])}{separator}", name)
+        stop_words = {item.casefold() for item in STOP_FIRMY}
+        while name:
+            first = re.match(_letters, name)
+            if first is None:
+                break
+            word = first.group()
+            if word.casefold() not in stop_words and not jest_terminem_umownym(word):
+                break
+            # Początkowa etykieta lub termin umowny nie jest częścią nazwy.
+            label = re.match(rf"{re.escape(word)}{separator}", name, re.IGNORECASE)
             if label is None:
-                continue
+                name = ""
+                break
             start += label.end()
             name = name[label.end():]
+        if not name or not re.search(_letters, name):
+            continue
+        if words[0].casefold() in stop_words:
             row_numbers = re.match(rf"(?:\d+{separator})+", name)
             if row_numbers:
                 start += row_numbers.end()
@@ -174,6 +185,8 @@ def rdzen_pierwszego_wyrazu(napis: str) -> tuple[str, re.Pattern] | None:
     if not words:
         return None
     first = words[0]
+    if jest_terminem_umownym(first):
+        return None
     letters = sum(char.isalpha() for char in first)
     if letters < 5 or first.casefold() in {item.casefold() for item in OGOLNE_FIRMY}:
         return None

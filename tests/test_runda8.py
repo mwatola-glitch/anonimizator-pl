@@ -80,18 +80,18 @@ def test_w4_fragment_osoby_bez_liter_jest_odrzucony_i_nie_blokuje_bramki():
 
 
 def test_w5_wynik_modelu_z_tokenem_i_domena_nie_blokuje_bramki():
-    text = "Strona www: grysbet.pl; firma GRYSBET S.A."
+    text = "Strona www: grysbet.pl; odbiorca GRYSBET S.A."
     result = anonimizuj(
         [text], [],
         AtrapaModelu(lambda _chunk, _keep, przejscie: (
-            [{"tekst": "[FIRMA 2].pl", "typ": "adres"}]
+            [{"tekst": "[FIRMA 1].pl", "typ": "adres"}]
             if przejscie == "bramka" else []
         )),
         naprawy=0,
     )
 
     assert result.bramka_ok
-    assert result.strony == ["Strona www: [FIRMA 1].pl; firma [FIRMA 1]"]
+    assert result.strony == ["Strona www: [FIRMA 1].pl; odbiorca [FIRMA 1]"]
     assert bramka.powody_znalezisk([
         {"tekst": "[FIRMA 2].pl", "typ": "adres", "strona": 1}
     ]) == []

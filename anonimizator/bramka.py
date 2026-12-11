@@ -3,7 +3,11 @@
 import re
 
 from . import chronione, firmy, reguly
-from .odmiana import wzorce_rdzeni_osoby
+from .odmiana import jest_terminem_umownym, wzorce_rdzeni_osoby
+
+_TOKEN_ZAMIANY = re.compile(
+    r"\[(?:OSOBA \d+|FIRMA \d+|NIP|PESEL|REGON|KRS|KW|RACHUNEK|TELEFON|EMAIL|ADRES|NUMER)\]"
+)
 
 
 def zakresy_chronione(tekst: str, zachowaj: list[str] | None = None):
@@ -31,8 +35,11 @@ def powody_rdzeni(teksty: list[str], osoby: list[str]) -> list[str]:
     powody = []
     for page_no, tekst in enumerate(teksty, 1):
         for name in osoby:
-            if any(pattern.search(tekst) for pattern in wzorce_rdzeni_osoby(name)):
-                powody.append(f"rdzen, strona {page_no}")
+            for pattern in wzorce_rdzeni_osoby(name):
+                match = pattern.search(tekst)
+                if match and not jest_terminem_umownym(match.group()):
+                    powody.append(f"rdzen, strona {page_no}")
+                    break
     return powody
 
 
@@ -62,6 +69,10 @@ def powody_rozstrzelonych(teksty: list[str], kandydaci: list[dict]) -> list[str]
 def powody_znalezisk(znaleziska: list[dict]) -> list[str]:
     powody = []
     for candidate in znaleziska:
+        value = _TOKEN_ZAMIANY.sub("", candidate.get("tekst", ""))
+        value = re.sub(r"(?i)\b(?:www|http|https|pl|com|eu|net|org)\b", "", value)
+        if not any(char.isalpha() or char.isdigit() for char in value):
+            continue
         source = candidate.get("zrodlo", "model")
         if source == "naprawa":
             source = "model"
@@ -72,4 +83,4 @@ def powody_znalezisk(znaleziska: list[dict]) -> list[str]:
 
 
 def jest_zamiennikiem(tekst: str) -> bool:
-    return bool(re.fullmatch(r"\[(?:OSOBA \d+|FIRMA \d+|NIP|PESEL|REGON|KRS|KW|RACHUNEK|TELEFON|EMAIL|ADRES|NUMER)\]", tekst))
+    return bool(_TOKEN_ZAMIANY.fullmatch(tekst))
