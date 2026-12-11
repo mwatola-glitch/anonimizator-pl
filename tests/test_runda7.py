@@ -1,0 +1,139 @@
+"""Regresje rundy 7 na fikcyjnych plikach Office."""
+
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+import pytest
+
+from anonimizator.model import BladModelu, OllamaKlient
+
+
+ROOT = Path(__file__).resolve().parents[1]
+OFFICE = ROOT / "tests/fikstury/office"
+
+
+def _uruchom_cli(plik, wyjscie, tmp, atrapka, *, path=None, zachowaj=()):
+    env = os.environ.copy()
+    env["ANONIMIZATOR_ATRAPA"] = str(atrapka)
+    env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+    env["TMPDIR"] = str(tmp)
+    if path is not None:
+        env["PATH"] = str(path)
+    command = [sys.executable, str(ROOT / "anonimizuj.py"), str(plik), "--wyjscie", str(wyjscie)]
+    for wartosc in zachowaj:
+        command.extend(("--zachowaj", wartosc))
+    return subprocess.run(command, capture_output=True, text=True, env=env, check=False)
+
+
+def _atrapka(tmp_path):
+    path = tmp_path / "atrapa.json"
+    path.write_text("[]\n", encoding="utf-8")
+    return path
+
+
+def test_docx_jest_konwertowany_i_anonimizowany(tmp_path):
+    temp = tmp_path / "tymczasowe"
+    temp.mkdir()
+    output = tmp_path / "wynik"
+    result = _uruchom_cli(
+        OFFICE / "umowa.docx", output, temp, _atrapka(tmp_path),
+        zachowaj=("Faktoria Testowa S.A.",),
+    )
+
+    assert result.returncode == 0, result.stderr
+    text = (output / "strony.txt").read_text(encoding="utf-8")
+    for leaked in ("GRYSBET", "Annę Zielińską", "1110002213", "1090 1014"):
+        assert leaked not in text
+    for preserved in ("Faktoria Testowa S.A.", "1 200 000 zł", "12 miesięcy", "0,45%", "02.12.2026"):
+        assert preserved in text
+    assert list(temp.iterdir()) == []
+
+
+def test_xlsx_jest_eksportowany_do_csv_z_zachowaniem_wierszy(tmp_path):
+    temp = tmp_path / "tymczasowe"
+    temp.mkdir()
+    output = tmp_path / "wynik"
+    result = _uruchom_cli(OFFICE / "lista.xlsx", output, temp, _atrapka(tmp_path))
+
+    assert result.returncode == 0, result.stderr
+    text = (output / "strony.txt").read_text(encoding="utf-8")
+    for leaked in ("ZIELONE ŁANY", "VELOMAR", "1110002236", "1110003336"):
+        assert leaked not in text
+    for preserved in ("300 000,00 zł", "500 000,00 zł", "60 dni", "45 dni"):
+        assert preserved in text
+    assert re.search(r"(?m)^1;\[FIRMA ", text)
+    assert list(temp.iterdir()) == []
+
+
+@pytest.mark.parametrize("zawartosc", [b"nie docx"])
+def test_blad_konwersji_nieprawidlowego_docx_ma_kod_2_i_sprzata(tmp_path, zawartosc):
+    plik = tmp_path / "bledny.docx"
+    plik.write_bytes(zawartosc)
+    temp = tmp_path / "tymczasowe"
+    temp.mkdir()
+    output = tmp_path / "wynik"
+    result = _uruchom_cli(plik, output, temp, _atrapka(tmp_path))
+
+    assert result.returncode == 2, result.stderr
+    assert "Obsługiwane są pliki .txt i .pdf" not in result.stderr
+    assert not (output / "strony.txt").exists()
+    assert list(temp.iterdir()) == []
+
+
+def test_brak_soffice_ma_kod_2_komunikat_i_sprzata(tmp_path):
+    temp = tmp_path / "tymczasowe"
+    temp.mkdir()
+    empty_path = tmp_path / "pusty-path"
+    empty_path.mkdir()
+    output = tmp_path / "wynik"
+    result = _uruchom_cli(
+        OFFICE / "umowa.docx", output, temp, _atrapka(tmp_path), path=empty_path,
+    )
+
+    assert result.returncode == 2
+    assert "LibreOffice" in result.stderr or "soffice" in result.stderr
+    assert not (output / "strony.txt").exists()
+    assert list(temp.iterdir()) == []
+
+
+def test_drugi_poziom_podzialu_dzieli_ucięta_polowke(monkeypatch):
+    client = OllamaKlient("http://127.0.0.1:11434", "atrappowy")
+    first, second, third = "GRYSBET", "ZIELONE ŁANY", "VELOMAR"
+    text = first + "x" * 700 + second + "y" * 400 + third
+    responses = [
+        {"done_reason": "length", "message": {"content": "{}"}},
+        {"message": {"content": json.dumps({"fragmenty": [{"tekst": first, "typ": "firma"}]})}},
+        {"done_reason": "length", "message": {"content": "{}"}},
+        {"message": {"content": json.dumps({"fragmenty": [{"tekst": second, "typ": "firma"}]})}},
+        {"message": {"content": json.dumps({"fragmenty": [{"tekst": third, "typ": "firma"}]})}},
+    ]
+    monkeypatch.setattr(client, "_post", lambda _payload: responses.pop(0))
+
+    fragments = client.fragmenty(text, [], "wykrycie")
+
+    assert fragments == [
+        {"tekst": first, "typ": "firma"},
+        {"tekst": second, "typ": "firma"},
+        {"tekst": third, "typ": "firma"},
+    ]
+    assert client.podzialy == 2
+    assert responses == []
+
+
+def test_drugi_poziom_podzialu_tez_ma_limit(monkeypatch):
+    client = OllamaKlient("http://127.0.0.1:11434", "atrappowy")
+    responses = iter([
+        {"done_reason": "length", "message": {"content": "{}"}},
+        {"done_reason": "length", "message": {"content": "{}"}},
+        {"done_reason": "length", "message": {"content": "{}"}},
+    ])
+    monkeypatch.setattr(client, "_post", lambda _payload: next(responses))
+
+    with pytest.raises(BladModelu):
+        client.fragmenty("x" * 1000, [], "wykrycie")
+
+    assert client.podzialy == 2
