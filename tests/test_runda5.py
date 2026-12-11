@@ -10,7 +10,6 @@ import pytest
 
 from anonimizator import anonimizuj
 from anonimizator.chronione import zakresy_chronione
-from anonimizator.firmy import wykryj as wykryj_firmy
 from anonimizator.model import BladModelu, OllamaKlient
 from tests.atrapa import AtrapaModelu
 
@@ -122,12 +121,15 @@ def test_w6_wzorce_firm_maja_granice_wyrazu():
     )
     assert kras.strony == ["Odbiorca [FIRMA 1]; [FIRMA 1], [FIRMA 1], krasnal i Krasnystaw"]
 
-    assert wykryj_firmy("INGO ING2") == []
+    zostaje = anonimizuj(
+        ["Kredyt w ING, INGO, ING2, leasing i faktoring"], [],
+        AtrapaModelu(lambda chunk, _keep, _pass: [{"tekst": "ING", "typ": "firma"}] if "ING" in chunk else []),
+        naprawy=0,
+    )
+    assert zostaje.strony == ["Kredyt w [FIRMA 1], INGO, ING2, leasing i faktoring"]
 
 
-def test_w7_fragmenty_bez_cech_typu_sa_odrzucane(monkeypatch):
-    # Izoluje walidację fragmentów modelu od lokalnych reguł typograficznych.
-    monkeypatch.setattr("anonimizator.reguly.wykryj", lambda _text: [])
+def test_w7_fragmenty_bez_cech_typu_sa_odrzucane():
     text = "Oznaczenia: [D] wynika z dokumentu, [H] hipoteza; notatki w Pipedrive"
     fragments = [
         {"tekst": "[D]", "typ": "identyfikator"},

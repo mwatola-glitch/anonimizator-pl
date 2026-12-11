@@ -11,20 +11,7 @@ def zakresy_chronione(tekst: str, zachowaj: list[str] | None = None):
 
 
 def wartosci_chronione(tekst: str, zachowaj: list[str] | None = None) -> list[str]:
-    zachowane = [
-        (m.start(), m.end(), m.group())
-        for value in zachowaj or [] if value
-        for m in re.finditer(re.escape(value), tekst, re.IGNORECASE)
-    ]
-    pierwszenstwo = [
-        (item.start, item.koniec, item.tekst)
-        for item in reguly.wykryj(tekst) if item.typ in reguly.PIERWSZENSTWO
-        and not chronione.przecina(item.start, item.koniec, zachowane)
-    ]
-    return [
-        wartosc for start, end, wartosc in zakresy_chronione(tekst, zachowaj)
-        if not chronione.przecina(start, end, pierwszenstwo)
-    ]
+    return [wartosc for _, _, wartosc in zakresy_chronione(tekst, zachowaj)]
 
 
 def powody_regul(teksty: list[str], zachowaj: list[str]) -> list[str]:

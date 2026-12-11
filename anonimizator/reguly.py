@@ -7,7 +7,6 @@ from . import chronione
 
 
 KW = re.compile(r"(?<![A-Z0-9])[A-Z]{2}\d[A-Z]/\d{8}/\d(?!\d)")
-PIERWSZENSTWO = {"nip", "pesel", "regon", "krs", "kw", "rachunek", "email", "vat"}
 
 
 @dataclass(frozen=True)
@@ -139,8 +138,4 @@ def _inne(tekst: str) -> list[Kandydat]:
 
 def wykryj(tekst: str) -> list[Kandydat]:
     out = _regon_iban_kandydaci(tekst) + _telefony(tekst) + _adresy(tekst) + _inne(tekst)
-    protected = chronione.zakresy_chronione(tekst)
-    return sorted(
-        (x for x in out if x.typ in PIERWSZENSTWO or not chronione.przecina(x.start, x.koniec, protected)),
-        key=lambda x: (x.start, -(x.koniec - x.start)),
-    )
+    return sorted(out, key=lambda x: (x.start, -(x.koniec - x.start)))
