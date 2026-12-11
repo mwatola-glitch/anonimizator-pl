@@ -7,7 +7,7 @@ import re
 from . import bramka, chronione, firmy, osoby, reguly
 from .model import ZAKLADKA
 from .odmiana import jest_terminem_umownym
-from .zamiana import Zamiana, zamien_strony
+from .zamiana import Zamiana, zamien_strony, wzorzec_fragmentu
 
 
 @dataclass(frozen=True)
@@ -85,6 +85,10 @@ def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, 
         for item in reguly.wykryj(tekst):
             if any(item.start < end and item.koniec > start for start, end in preserved):
                 liczniki["odrzucone_chronione"] += 1
+            elif item.typ == "telefon" and chronione.przecina(item.start, item.koniec, protected):
+                continue
+            elif item.typ != "telefon" and any(start <= item.start and item.koniec <= end for start, end, _ in protected):
+                continue
             else:
                 out.append({"tekst": item.tekst, "typ": item.typ, "zrodlo": "regula", "strona": page_no})
         out.extend({**candidate, "strona": page_no} for candidate in firmy.wykryj(tekst, zachowaj))
@@ -96,15 +100,21 @@ def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, 
                 if not value or value not in chunk:
                     liczniki["zmyslone"].add((value, typ))
                     continue
+                kind = _typ_modelu(item)
+                if sum(char.isalpha() or char.isdigit() for char in value) < 2 or (
+                    kind in {"numer", "nip", "pesel", "regon", "krs", "kw", "rachunek", "telefon"}
+                    and sum(char.isdigit() for char in value) < 3
+                ):
+                    liczniki["niezgodne_z_typem"].add((value, typ))
+                    continue
                 if not _zgodny_z_typem(value, typ):
                     liczniki["niezgodne_z_typem"].add((value, typ))
                     continue
-                kind = _typ_modelu(item)
                 if kind in {"osoba", "firma"} and jest_terminem_umownym(value):
                     liczniki["terminy"].add((value, kind))
                     continue
                 # Ochrona i allowlista działają także dla wyniku lokalnego modelu.
-                pattern = firmy.wzorzec_zamiany(value, flags=0) if kind == "firma" else re.compile(re.escape(value))
+                pattern = firmy.wzorzec_zamiany(value, flags=0) if kind == "firma" else wzorzec_fragmentu(value)
                 occurrences = list(pattern.finditer(tekst))
                 if not occurrences:
                     continue
@@ -192,6 +202,31 @@ def anonimizuj(strony: list[str], zachowaj: list[str], klient_modelu, naprawy: i
             if attempt >= max(0, naprawy) or not findings:
                 break
             used_repairs += 1
+            naprawione_kawalki = []
+            for finding in findings:
+                text = finding.get("tekst", "")
+                if not bramka._TOKEN_ZAMIANY.search(text):
+                    continue
+                parts = bramka._TOKEN_ZAMIANY.split(text)
+                for part in parts:
+                    value = part.strip(" \t\r\n.,;:-()\"'")
+                    typ = finding.get("typ", "")
+                    if (
+                        sum(char.isalpha() for char in value) < 3
+                        or sum(char.isalpha() or char.isdigit() for char in value) < 2
+                        or (typ in {"numer", "nip", "pesel", "regon", "krs", "kw", "rachunek", "telefon"}
+                            and sum(char.isdigit() for char in value) < 3)
+                        or value not in strony[finding.get("strona", 1) - 1]
+                        or (typ in {"osoba", "firma"} and jest_terminem_umownym(value))
+                    ):
+                        continue
+                    naprawione_kawalki.append({
+                        "tekst": value,
+                        "typ": typ,
+                        "zrodlo": "naprawa",
+                        "strona": finding.get("strona", 1),
+                    })
+            candidates.extend(naprawione_kawalki)
             candidates.extend(findings)
             candidates = _deduplikuj(candidates)
         if not gate_ok:
