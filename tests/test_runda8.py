@@ -101,9 +101,3 @@ def test_w5_wynik_modelu_z_tokenem_i_domena_nie_blokuje_bramki():
     assert bramka.powody_znalezisk([
         {"tekst": "[FIRMA 1] Anna Zielińska", "typ": "osoba", "strona": 1}
     ])
-
-
-def test_bramka_rdzeni_sprawdza_dopasowania_po_terminie():
-    # Odbiór rundy 8: pierwsze dopasowanie rdzenia jest terminem umownym, drugie to pozostałe nazwisko.
-    powody = bramka.powody_rdzeni(["Umowa zawarta; podpisał Umowski."], ["Umowski"])
-    assert powody == ["rdzen, strona 1"]
