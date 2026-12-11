@@ -6,6 +6,7 @@ import re
 
 from . import bramka, chronione, firmy, osoby, reguly
 from .model import ZAKLADKA
+from .odmiana import jest_terminem_umownym
 from .zamiana import Zamiana, zamien_strony
 
 
@@ -73,6 +74,7 @@ def _zgodny_z_typem(value: str, typ: str) -> bool:
 def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, przejscie: str, liczniki: dict) -> list[dict]:
     out = []
     for page_no, tekst in enumerate(teksty, 1):
+        page_start = len(out)
         protected = chronione.zakresy_chronione(tekst, zachowaj)
         preserved = []
         for keep in zachowaj:
@@ -96,6 +98,9 @@ def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, 
                     liczniki["niezgodne_z_typem"].add((value, typ))
                     continue
                 kind = _typ_modelu(item)
+                if kind in {"osoba", "firma"} and jest_terminem_umownym(value):
+                    liczniki["terminy"].add((value, kind))
+                    continue
                 # Ochrona i allowlista działają także dla wyniku lokalnego modelu.
                 pattern = firmy.wzorzec_zamiany(value, flags=0) if kind == "firma" else re.compile(re.escape(value))
                 occurrences = list(pattern.finditer(tekst))
@@ -108,6 +113,17 @@ def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, 
                 if kind not in ("osoba", "firma", "adres", "nip", "pesel", "regon", "krs", "kw", "rachunek", "telefon", "email", "numer"):
                     continue
                 out.append({"tekst": value, "typ": kind, "zrodlo": "model" if przejscie == "wykrycie" else "naprawa", "strona": page_no})
+        page_candidates = out[page_start:]
+        aliases = [
+            firmy.alias_zwinięty(candidate["tekst"])
+            for candidate in page_candidates
+            if candidate["typ"] in {"firma", "osoba"}
+        ]
+        dispersed = [
+            {"tekst": match.group(), "typ": "firma", "zrodlo": "firmy", "strona": page_no}
+            for match in firmy.rozstrzelone_podejrzane(tekst, aliases)
+        ]
+        out[page_start:page_start] = dispersed
     return out
 
 
@@ -136,7 +152,7 @@ def _gate_model(teksty: list[str], zachowaj: list[str], klient_modelu, liczniki:
 def anonimizuj(strony: list[str], zachowaj: list[str], klient_modelu, naprawy: int = 2, strony_raw: list[str] | None = None) -> Wynik:
     import time
     started = time.monotonic()
-    counters = {"odrzucone_chronione": 0, "zmyslone": set(), "niezgodne_z_typem": set()}
+    counters = {"odrzucone_chronione": 0, "zmyslone": set(), "niezgodne_z_typem": set(), "terminy": set()}
     replacements: list[Zamiana] = []
     output: list[str] = []
     reasons: list[str] = []
@@ -156,6 +172,7 @@ def anonimizuj(strony: list[str], zachowaj: list[str], klient_modelu, naprawy: i
             reasons = bramka.powody_regul(output, zachowaj)
             reasons += bramka.powody_rdzeni(output, _osoby(candidates))
             reasons += bramka.powody_firm_raw(output, firmy_raw)
+            reasons += bramka.powody_rozstrzelonych(output, candidates)
             new_protected = [bramka.wartosci_chronione(page, zachowaj) for page in output]
             if new_protected != original_protected:
                 reasons.append("chronione, zakres został zmieniony")
@@ -186,6 +203,7 @@ def anonimizuj(strony: list[str], zachowaj: list[str], klient_modelu, naprawy: i
         "odrzucone_zmyslone": len(counters["zmyslone"]),
         "odrzucone_chronione": counters["odrzucone_chronione"],
         "odrzucone_niezgodne_z_typem": len(counters["niezgodne_z_typem"]),
+        "odrzucone_terminy": len(counters["terminy"]),
         "podzialy": getattr(klient_modelu, "podzialy", 0),
         "naprawy": used_repairs,
         "bramka": {"wynik": "ok" if gate_ok else "blad", "powody": list(dict.fromkeys(reasons))},

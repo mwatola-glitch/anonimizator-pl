@@ -61,10 +61,11 @@ def _etykieta(tekst: str, pozycja: int, nazwa: str) -> bool:
 
 def _regon_iban_kandydaci(tekst: str) -> list[Kandydat]:
     out = []
-    for m in re.finditer(r"(?<!\d)(?:PL\s*)?(?:\d[ -]?){10}(?!\d)", tekst, re.IGNORECASE):
+    nip_sep = r"(?:(?:[ -]|-[ \t]*\r?\n[ \t]*)(?=\d))?"
+    for m in re.finditer(rf"(?<!\d)(?:PL\s*)?(?:\d{nip_sep}){{10}}(?!\d)", tekst, re.IGNORECASE):
         raw = m.group()
         digits = _cyfry(raw)
-        if _nip_ok(digits) or _etykieta(tekst, m.start(), "NIP"):
+        if raw.count("\n") <= 1 and (_nip_ok(digits) or _etykieta(tekst, m.start(), "NIP")):
             out.append(Kandydat(m.start(), m.end(), raw, "nip"))
     for m in re.finditer(r"(?<!\d)\d{11}(?!\d)", tekst):
         if _pesel_ok(m.group()) or _etykieta(tekst, m.start(), "PESEL"):
@@ -72,9 +73,9 @@ def _regon_iban_kandydaci(tekst: str) -> list[Kandydat]:
     for m in re.finditer(r"(?<!\d)\d{9}(?!\d)|(?<!\d)\d{14}(?!\d)", tekst):
         if _regon_ok(m.group()) or _etykieta(tekst, m.start(), "REGON"):
             out.append(Kandydat(m.start(), m.end(), m.group(), "regon"))
-    for m in re.finditer(r"(?<!\d)(?:PL\s*)?(?:\d[ ]?){26}(?!\d)", tekst, re.IGNORECASE):
+    for m in re.finditer(r"(?<!\d)(?:PL\s*)?(?:\d(?:(?:[ ]|[ ]*\r?\n[ ]*)(?=\d))?){26}(?!\d)", tekst, re.IGNORECASE):
         raw = m.group()
-        if _iban_ok(raw):
+        if raw.count("\n") <= 1 and _iban_ok(raw):
             out.append(Kandydat(m.start(), m.end(), raw, "rachunek"))
     for m in re.finditer(r"(?<!\d)\d{10}(?!\d)", tekst):
         label = re.search(r"(?i)\bKRS\b\s*$", tekst[max(0, m.start() - 15):m.start()])

@@ -8,20 +8,24 @@ from .odmiana import (
 )
 
 PREFIKSY_FIRMY = ["Spółdzielnia", "Przedsiębiorstwo", "Zakład", "Zakłady", "Hurtownia", "PPHU", "P.P.H.U.", "PHU", "FHU", "PPH", "Firma"]
-STOP_FIRMY = {"Faktor", "Faktorant", "Klient", "Odbiorca", "Odbiorcy", "Spółka", "Strony", "Umowa", "Aneks", "Załącznik", "Decyzja", "Oferta", "W", "Z", "Do", "Od", "Dla", "Przez"}
+STOP_FIRMY = {"Faktor", "Faktorant", "Klient", "Odbiorca", "Odbiorcy", "Spółka", "Strony", "Umowa", "Aneks", "Załącznik", "Decyzja", "Oferta", "Nie", "Tak", "W", "Z", "Do", "Od", "Dla", "Przez"}
 OGOLNE_FIRMY = {"Hurtownia", "Przedsiębiorstwo", "Zakład", "Zakłady", "Spółdzielnia", "Firma", "Grupa", "Bank", "Polska", "Polski", "Polskie", "Centrum", "Biuro", "Agencja", "Fabryka", "Spółka"}
 
 _letters = r"[A-ZĄĆĘŁŃÓŚŹŻ0-9][\wĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9]*(?:-[A-ZĄĆĘŁŃÓŚŹŻ0-9][\wĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9]*)*"
-_word = rf'[„"]?{_letters}[”"]?'
-_first_word = rf'[„"]?(?!\d+(?![\w-])){_letters}[”"]?'
+_quotes = r'[„”"“]?'
+_word = rf'(?:\()?{_quotes}{_letters}{_quotes}(?:\))?'
+_first_word = rf'(?:\()?{_quotes}(?!\d+(?![\w-])){_letters}{_quotes}(?:\))?'
 _forms = wzorzec_form_prawnych(" ")
 _forms_raw = wzorzec_form_prawnych(ODSTEP_RAW)
 _granica = r"[^\W_]"
 
 
 def _wzorzec_firmy(odstep: str, formy: str) -> re.Pattern:
+    between = odstep
+    if odstep == ODSTEP_RAW:
+        between = r"(?:[^\S\r\n\f\v]+|[^\S\r\n\f\v]*\r?\n[^\S\r\n\f\v]*(?!\d+(?![\w-])))"
     return re.compile(
-        rf"(?<!{_granica})({_first_word}(?:{odstep}(?:(?i:i|oraz|&|-){odstep})?{_word}){{0,5}}?)"
+        rf"(?<!{_granica})({_first_word}(?:{between}(?:(?i:i|oraz|&|-){between})?{_word}){{0,5}}?)"
         rf"{odstep}(?i:{formy})(?!{_granica})"
     )
 
@@ -30,6 +34,13 @@ _pattern = _wzorzec_firmy(" ", _forms)
 _pattern_raw = _wzorzec_firmy(ODSTEP_RAW, _forms_raw)
 _prefixes = "|".join(re.escape(value) for value in PREFIKSY_FIRMY)
 _prefix_pattern = re.compile(rf"(?<!\w)((?i:{_prefixes})(?: {_word}){{1,5}})(?!\w)", re.UNICODE)
+_bank_pattern = re.compile(
+    r"(?<!\w)(?i:Bank|Banku|Bankiem)[ \t]+"
+    r"(?i:Sp[oó][łl]dzielcz(?:y|ego|ym))[ \t]+(?i:w)[ \t]+"
+    r"([A-ZĄĆĘŁŃÓŚŹŻ][\wĄĆĘŁŃÓŚŹŻąćęłńóśźż-]*"
+    r"(?:[ \t]+[A-ZĄĆĘŁŃÓŚŹŻ][\wĄĆĘŁŃÓŚŹŻąćęłńóśźż-]*)?)(?!\w)"
+)
+_rozstrzelony = re.compile(r"(?<!\S)(?:\S{1,2} ){5,}\S{1,2}(?!\S)")
 _niewyrozniajace = {item.casefold() for item in OGOLNE_FIRMY | STOP_FIRMY}
 _niewyrozniajace.update(word.strip(".").casefold() for form in FORMY_PRAWNE for word in form.split())
 
@@ -90,6 +101,9 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None, *, raw: bool = False) 
             for hit in core[1].finditer(tekst)
         ))
         result.append({"tekst": name, "typ": "firma", "zrodlo": "firmy", "bez_rdzenia": core_hits_keep})
+    for match in (() if raw else _bank_pattern.finditer(tekst)):
+        value = match.group()
+        result.append({"tekst": value, "typ": "firma", "zrodlo": "firmy"})
     return result
 
 
@@ -110,7 +124,32 @@ def wzorce_wierszy(napis: str) -> list[tuple[str, re.Pattern]]:
             and word.strip(".").casefold() not in _niewyrozniajace
             for word in wiersz.split()
         ):
-            result.append((wiersz, wzorzec_zamiany(wiersz, flags=0)))
+            words = re.findall(_letters, wiersz)
+            pattern = r"[„”\"“]?" + r"[„”\"“]?[ \t]+[„”\"“]?".join(
+                re.escape(word) for word in words
+            ) + r"[„”\"“]?"
+            result.append((wiersz, re.compile(pattern)))
+    return result
+
+
+def alias_zwinięty(napis: str) -> str:
+    return re.sub(r"\s+", "", alias(napis)).casefold()
+
+
+def rozstrzelone_podejrzane(tekst: str, aliases: list[str] | None = None) -> list[re.Match]:
+    collapsed_aliases = [value for value in aliases or [] if len(value) >= 5]
+    forms = [
+        re.sub(r"\s+", "", value).casefold()
+        for value in FORMY_PRAWNE
+        if "." in value
+    ]
+    result = []
+    for match in _rozstrzelony.finditer(tekst):
+        collapsed = re.sub(r"\s", "", match.group()).casefold()
+        if any(form in collapsed for form in forms) or any(
+            value in collapsed for value in collapsed_aliases
+        ):
+            result.append(match)
     return result
 
 
