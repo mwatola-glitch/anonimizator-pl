@@ -104,6 +104,11 @@ def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, 
                 if sum(char.isalpha() or char.isdigit() for char in value) < 2 or (
                     kind in {"numer", "nip", "pesel", "regon", "krs", "kw", "rachunek", "telefon"}
                     and sum(char.isdigit() for char in value) < 3
+                ) or (
+                    kind == "numer"
+                    and re.fullmatch(r"(?:\d+|\d{1,3}(?:[ .]\d{3})+)[,.]\d{1,2}", value) is not None
+                ) or (
+                    kind == "telefon" and sum(char.isdigit() for char in value) < 9
                 ):
                     liczniki["niezgodne_z_typem"].add((value, typ))
                     continue
