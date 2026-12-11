@@ -19,6 +19,12 @@ class Zamiana:
 TYPY = {"nip": "NIP", "pesel": "PESEL", "regon": "REGON", "krs": "KRS", "kw": "KW", "rachunek": "RACHUNEK", "telefon": "TELEFON", "email": "EMAIL", "adres": "ADRES", "numer": "NUMER"}
 
 
+def wzorzec_fragmentu(tekst: str) -> re.Pattern:
+    granica_przed = r"(?<![^\W_])" if tekst and re.match(r"[^\W_]", tekst[0], re.UNICODE) else ""
+    granica_po = r"(?![^\W_])" if tekst and re.match(r"[^\W_]", tekst[-1], re.UNICODE) else ""
+    return re.compile(granica_przed + re.escape(tekst) + granica_po)
+
+
 class Rejestr:
     def __init__(self):
         self.osoby: list[tuple[list[str], str]] = []
@@ -93,7 +99,7 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
             for value, pattern in firmy.wzorce_zamian(candidate):
                 variants.append((pattern, token, typ, value, tekst, candidate.get("zrodlo", zrodlo)))
         else:
-            variants.append((re.compile(re.escape(tekst)), token, typ, tekst, tekst, candidate.get("zrodlo", zrodlo)))
+            variants.append((wzorzec_fragmentu(tekst), token, typ, tekst, tekst, candidate.get("zrodlo", zrodlo)))
 
     output = []
     changes = []
@@ -103,6 +109,8 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
         for pattern, token, typ, original, candidate_literal, source in variants:
             for match in pattern.finditer(page):
                 if typ == "telefon" and chronione.przecina(match.start(), match.end(), protected):
+                    continue
+                if typ != "telefon" and any(start <= match.start() and match.end() <= end for start, end, _ in protected):
                     continue
                 match_source = source
                 if match.group() != original or (typ == "firma" and match.group() != candidate_literal):

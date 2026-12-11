@@ -3,7 +3,7 @@
 import re
 
 from . import chronione, firmy, reguly
-from .odmiana import jest_terminem_umownym, wzorce_rdzeni_osoby
+from .odmiana import FORMY_PRAWNE, jest_terminem_umownym, wzorce_rdzeni_osoby
 
 _TOKEN_ZAMIANY = re.compile(
     r"\[(?:OSOBA \d+|FIRMA \d+|NIP|PESEL|REGON|KRS|KW|RACHUNEK|TELEFON|EMAIL|ADRES|NUMER)\]"
@@ -21,13 +21,13 @@ def wartosci_chronione(tekst: str, zachowaj: list[str] | None = None) -> list[st
 def powody_regul(teksty: list[str], zachowaj: list[str]) -> list[str]:
     powody = []
     for page_no, tekst in enumerate(teksty, 1):
-        preserved = []
-        for keep in zachowaj:
-            if keep:
-                preserved.extend((m.start(), m.end()) for m in re.finditer(re.escape(keep), tekst, re.IGNORECASE))
+        protected = chronione.zakresy_chronione(tekst, zachowaj)
         for item in reguly.wykryj(tekst):
-            if not any(item.start < end and item.koniec > start for start, end in preserved):
-                powody.append(f"regula {item.typ.upper()}, strona {page_no}")
+            if item.typ == "telefon" and chronione.przecina(item.start, item.koniec, protected):
+                continue
+            if item.typ != "telefon" and any(start <= item.start and item.koniec <= end for start, end, _ in protected):
+                continue
+            powody.append(f"regula {item.typ.upper()}, strona {page_no}")
     return powody
 
 
@@ -67,10 +67,22 @@ def powody_rozstrzelonych(teksty: list[str], kandydaci: list[dict]) -> list[str]
 
 
 def powody_znalezisk(znaleziska: list[dict]) -> list[str]:
+    form_words = {
+        word.replace(".", "").casefold()
+        for forma in FORMY_PRAWNE
+        for word in forma.split()
+    }
+    form_words.add("spółka")
+    form_word_pattern = re.compile(r"[^\W\d_]+(?:\.[^\W\d_]+)*\.?", re.UNICODE)
     powody = []
     for candidate in znaleziska:
         value = _TOKEN_ZAMIANY.sub("", candidate.get("tekst", ""))
+        value = re.sub(r"\[\d{1,3}\]", "", value)
         value = re.sub(r"(?i)\b(?:www|http|https|pl|com|eu|net|org)\b", "", value)
+        value = form_word_pattern.sub(
+            lambda match: "" if match.group().replace(".", "").casefold() in form_words else match.group(),
+            value,
+        )
         if not any(char.isalpha() or char.isdigit() for char in value):
             continue
         source = candidate.get("zrodlo", "model")
