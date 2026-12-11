@@ -6,7 +6,7 @@ Narzędzie nie przepisuje dokumentu. Model tylko wskazuje fragmenty do usunięci
 
 ## Jak działa
 
-1. **Reguły z sumami kontrolnymi:** NIP, PESEL, REGON (9 i 14 cyfr), rachunek IBAN, zagraniczny numer VAT, KRS, telefon, e-mail, adres, numer umowy.
+1. **Reguły z sumami kontrolnymi:** NIP, PESEL, REGON (9 i 14 cyfr), rachunek IBAN, zagraniczny numer VAT, KRS, numer księgi wieczystej (KW), telefon, e-mail, adres, numer umowy.
 2. **Osoby bez modelu:** lista 3595 imion z rejestru PESEL (`dane/imiona.txt`, źródło w `dane/ZRODLO.md`) z odmianą nazwisk, ruchomym „e” i zwrotami („Pani”, „p.”).
 3. **Firmy bez modelu:** nazwa przed formą prawną (polską i zagraniczną) albo po słowie typu „Spółdzielnia” czy „PPHU”.
 4. **Model lokalny** (domyślnie `qwen3.5:9b`): wskazuje to, czego reguły nie znają, na przykład firmę bez formy prawnej.

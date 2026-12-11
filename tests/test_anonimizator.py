@@ -150,7 +150,7 @@ def test_13_bramka_wykrywa_naruszenie_zakresu_chronionego(monkeypatch):
 def test_14_kawalki_z_zakladka_wykrywaja_granice():
     from tests.atrapa import AtrapaModelu
     needle = "Nazwisko Na Granicy"
-    text = "x" * 3890 + needle + "x" * 6000
+    text = "x" * 3890 + " " + needle + " " + "x" * 6000
     model = AtrapaModelu(lambda chunk, *_: [{"tekst": needle, "typ": "firma"}] if needle in chunk else [])
     result = anonimizuj([text], [], model)
     assert "[FIRMA 1]" in result.strony[0] and needle not in result.strony[0]

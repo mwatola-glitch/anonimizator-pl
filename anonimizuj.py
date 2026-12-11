@@ -11,7 +11,7 @@ import tempfile
 
 from anonimizator import anonimizuj
 from anonimizator.model import BladModelu, OllamaKlient, sprawdz_url
-from anonimizator.pdf import BrakWarstwyTekstowej, wczytaj
+from anonimizator.pdf import BrakWarstwyTekstowej, wczytaj, wczytaj_raw
 
 
 def _slad(path: str, changes) -> None:
@@ -61,6 +61,7 @@ def main(argv=None) -> int:
         return 2
     try:
         pages = wczytaj(args.plik)
+        pages_raw = wczytaj_raw(args.plik) if Path(args.plik).suffix.lower() == ".pdf" else None
     except BrakWarstwyTekstowej as exc:
         print(str(exc), file=sys.stderr)
         return 5
@@ -73,7 +74,7 @@ def main(argv=None) -> int:
         print(f"Nie można przygotować klienta: {exc}", file=sys.stderr)
         return 2
     try:
-        result = anonimizuj(pages, args.zachowaj, model, naprawy=args.naprawy)
+        result = anonimizuj(pages, args.zachowaj, model, naprawy=args.naprawy, strony_raw=pages_raw)
     except BladModelu as exc:
         print(str(exc), file=sys.stderr)
         return 4

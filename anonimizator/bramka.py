@@ -2,7 +2,7 @@
 
 import re
 
-from . import chronione, reguly
+from . import chronione, firmy, reguly
 from .odmiana import wzorce_rdzeni_osoby
 
 
@@ -36,6 +36,15 @@ def powody_rdzeni(teksty: list[str], osoby: list[str]) -> list[str]:
     return powody
 
 
+def powody_firm_raw(teksty: list[str], kandydaci: list[dict]) -> list[str]:
+    patterns = [pattern for candidate in kandydaci for _, pattern in firmy.wzorce_rdzenia_i_wierszy(candidate)]
+    return [
+        f"firma -raw, strona {page_no}"
+        for page_no, tekst in enumerate(teksty, 1)
+        if any(pattern.search(tekst) for pattern in patterns)
+    ]
+
+
 def powody_znalezisk(znaleziska: list[dict]) -> list[str]:
     powody = []
     for candidate in znaleziska:
@@ -49,4 +58,4 @@ def powody_znalezisk(znaleziska: list[dict]) -> list[str]:
 
 
 def jest_zamiennikiem(tekst: str) -> bool:
-    return bool(re.fullmatch(r"\[(?:OSOBA \d+|FIRMA \d+|NIP|PESEL|REGON|KRS|RACHUNEK|TELEFON|EMAIL|ADRES|NUMER)\]", tekst))
+    return bool(re.fullmatch(r"\[(?:OSOBA \d+|FIRMA \d+|NIP|PESEL|REGON|KRS|KW|RACHUNEK|TELEFON|EMAIL|ADRES|NUMER)\]", tekst))

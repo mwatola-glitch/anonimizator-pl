@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import re
 
 from . import bramka, chronione, firmy, osoby, reguly
+from .model import ZAKLADKA
 from .zamiana import Zamiana, zamien_strony
 
 
@@ -19,7 +20,7 @@ class Wynik:
 def _kawalki(tekst: str) -> list[str]:
     # Kawałek 4000 znaków z zakładką 300: parametr techniczny z pomiaru 10.12.2026
     # (dokument 1900 znaków przy num_ctx 8192 dał pełną odpowiedź modelu w 13-17 s).
-    limit, overlap = 4000, 300
+    limit = 4000
     result = []
     start = 0
     while start < len(tekst):
@@ -33,13 +34,13 @@ def _kawalki(tekst: str) -> list[str]:
         result.append(tekst[start:end])
         if end == len(tekst):
             break
-        start = max(start + 1, end - overlap)
+        start = max(start + 1, end - ZAKLADKA)
     return result
 
 
 def _typ_modelu(item: dict) -> str:
     typ = item.get("typ", "")
-    if typ in {"osoba", "firma", "nip", "pesel", "regon", "krs", "rachunek", "telefon", "email", "adres", "numer"}:
+    if typ in {"osoba", "firma", "nip", "pesel", "regon", "krs", "kw", "rachunek", "telefon", "email", "adres", "numer"}:
         return typ
     if typ == "numer_umowy":
         return "numer"
@@ -47,6 +48,8 @@ def _typ_modelu(item: dict) -> str:
         return "email" if "@" in item.get("tekst", "") else "telefon"
     if typ == "identyfikator":
         value = item.get("tekst", "")
+        if reguly.KW.fullmatch(value):
+            return "kw"
         if value.upper().startswith("PL") and len(re.sub(r"\D", "", value)) == 26:
             return "rachunek"
         if len(re.sub(r"\D", "", value)) == 10:
@@ -57,6 +60,14 @@ def _typ_modelu(item: dict) -> str:
             return "regon"
         return "krs"
     return typ
+
+
+def _zgodny_z_typem(value: str, typ: str) -> bool:
+    if typ in ("identyfikator", "numer_umowy") or (typ == "kontakt" and "@" not in value):
+        return any(char.isdigit() for char in value)
+    if typ == "adres":
+        return any(char.isalpha() for char in value)
+    return True
 
 
 def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, przejscie: str, liczniki: dict) -> list[dict]:
@@ -77,17 +88,24 @@ def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, 
         for chunk in _kawalki(tekst):
             for item in klient_modelu.fragmenty(chunk, zachowaj, przejscie):
                 value = item.get("tekst", "")
+                typ = item.get("typ", "")
                 if not value or value not in chunk:
-                    liczniki["zmyslone"].add((value, item.get("typ", "")))
+                    liczniki["zmyslone"].add((value, typ))
+                    continue
+                if not _zgodny_z_typem(value, typ):
+                    liczniki["niezgodne_z_typem"].add((value, typ))
                     continue
                 kind = _typ_modelu(item)
                 # Ochrona i allowlista działają także dla wyniku lokalnego modelu.
-                occurrences = [m for m in re.finditer(re.escape(value), tekst)]
+                pattern = firmy.wzorzec_zamiany(value, flags=0) if kind == "firma" else re.compile(re.escape(value))
+                occurrences = list(pattern.finditer(tekst))
+                if not occurrences:
+                    continue
                 overlaps = any(chronione.przecina(m.start(), m.end(), protected) for m in occurrences)
                 if any(value.casefold() == keep.casefold() for keep in zachowaj) or overlaps:
                     liczniki["odrzucone_chronione"] += 1
                     continue
-                if kind not in ("osoba", "firma", "adres", "nip", "pesel", "regon", "krs", "rachunek", "telefon", "email", "numer"):
+                if kind not in ("osoba", "firma", "adres", "nip", "pesel", "regon", "krs", "kw", "rachunek", "telefon", "email", "numer"):
                     continue
                 out.append({"tekst": value, "typ": kind, "zrodlo": "model" if przejscie == "wykrycie" else "naprawa", "strona": page_no})
     return out
@@ -115,23 +133,29 @@ def _gate_model(teksty: list[str], zachowaj: list[str], klient_modelu, liczniki:
     return _wszystkie_kandydaty(teksty, zachowaj, klient_modelu, "bramka", liczniki)
 
 
-def anonimizuj(strony: list[str], zachowaj: list[str], klient_modelu, naprawy: int = 2) -> Wynik:
+def anonimizuj(strony: list[str], zachowaj: list[str], klient_modelu, naprawy: int = 2, strony_raw: list[str] | None = None) -> Wynik:
     import time
     started = time.monotonic()
-    counters = {"odrzucone_chronione": 0, "zmyslone": set()}
+    counters = {"odrzucone_chronione": 0, "zmyslone": set(), "niezgodne_z_typem": set()}
     replacements: list[Zamiana] = []
     output: list[str] = []
     reasons: list[str] = []
     used_repairs = 0
     gate_ok = False
     try:
-        candidates = _wszystkie_kandydaty(strony, zachowaj, klient_modelu, "wykrycie", counters)
+        firmy_raw = [
+            {**candidate, "strona": page_no, "raw": True}
+            for page_no, page in enumerate(strony_raw or [], 1)
+            for candidate in firmy.wykryj(page, zachowaj, raw=True)
+        ]
+        candidates = firmy_raw + _wszystkie_kandydaty(strony, zachowaj, klient_modelu, "wykrycie", counters)
         original_protected = [bramka.wartosci_chronione(page, zachowaj) for page in strony]
         candidates = _deduplikuj(candidates)
         for attempt in range(max(0, naprawy) + 1):
             output, replacements = _zastosuj(strony, candidates)
             reasons = bramka.powody_regul(output, zachowaj)
             reasons += bramka.powody_rdzeni(output, _osoby(candidates))
+            reasons += bramka.powody_firm_raw(output, firmy_raw)
             new_protected = [bramka.wartosci_chronione(page, zachowaj) for page in output]
             if new_protected != original_protected:
                 reasons.append("chronione, zakres został zmieniony")
@@ -161,6 +185,8 @@ def anonimizuj(strony: list[str], zachowaj: list[str], klient_modelu, naprawy: i
         "liczba_firm": len({x.zamiennik for x in replacements if x.typ == "firma"}),
         "odrzucone_zmyslone": len(counters["zmyslone"]),
         "odrzucone_chronione": counters["odrzucone_chronione"],
+        "odrzucone_niezgodne_z_typem": len(counters["niezgodne_z_typem"]),
+        "podzialy": getattr(klient_modelu, "podzialy", 0),
         "naprawy": used_repairs,
         "bramka": {"wynik": "ok" if gate_ok else "blad", "powody": list(dict.fromkeys(reasons))},
     }
