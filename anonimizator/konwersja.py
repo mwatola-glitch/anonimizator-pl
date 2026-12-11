@@ -1,5 +1,6 @@
 """Konwersja plików Office do formatów czytanych przez anonimizator."""
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -33,7 +34,10 @@ def _konwertuj(sciezka: str | Path, katalog: str | Path, format_docelowy: str) -
         str(source),
     ]
     try:
-        subprocess.run(command, check=True, capture_output=True, text=True, timeout=60)
+        # LibreOffice formatuje kwoty według LANG (pomiar 11.12.2026: en_US daje „300,000.00 zł”, pl_PL
+        # „300\u00a0000,00 zł”; własne dane regionalne LibreOffice działają bez locale systemu).
+        srodowisko = {**os.environ, "LANG": "pl_PL.UTF-8", "LC_ALL": "pl_PL.UTF-8"}
+        subprocess.run(command, check=True, capture_output=True, text=True, timeout=60, env=srodowisko)
     except subprocess.TimeoutExpired as exc:
         raise ValueError("Przekroczono limit 60 s konwersji LibreOffice") from exc
     except FileNotFoundError as exc:
