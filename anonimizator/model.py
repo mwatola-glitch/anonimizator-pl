@@ -94,15 +94,19 @@ class OllamaKlient:
 
     def fragmenty(self, tekst: str, zachowaj: list[str], przejscie: str) -> list[dict]:
         del przejscie
-        result = self._zapytaj(tekst, zachowaj)
+        return self._fragmenty_z_podzialem(tekst, zachowaj, poziom=0)
+
+    def _fragmenty_z_podzialem(self, tekst: str, zachowaj: list[str], poziom: int) -> list[dict]:
         try:
-            return self._odczytaj_fragmenty(result)
+            return self._odczytaj_fragmenty(self._zapytaj(tekst, zachowaj))
         except BladModelu:
+            if poziom >= 2:
+                raise
             self.podzialy += 1
             srodek = len(tekst) // 2
             lewy = tekst[:srodek + ZAKLADKA // 2]
             prawy = tekst[max(0, srodek - ZAKLADKA // 2):]
-            return self._odczytaj_fragmenty(self._zapytaj(lewy, zachowaj)) + self._odczytaj_fragmenty(self._zapytaj(prawy, zachowaj))
+            return self._fragmenty_z_podzialem(lewy, zachowaj, poziom + 1) + self._fragmenty_z_podzialem(prawy, zachowaj, poziom + 1)
 
     def zwolnij(self) -> None:
         # Jedno żądanie z keep_alive=0 zwalnia pamięć karty po zakończeniu pracy.

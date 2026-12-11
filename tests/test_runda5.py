@@ -175,6 +175,7 @@ def test_w9_ollama_dzieli_nieprawidlowa_odpowiedz_i_raportuje_podzialy(monkeypat
     failed_responses = iter([
         {"done_reason": "length", "message": {"content": '{"fragmenty": [{"tekst"'}},
         {"done_reason": "length", "message": {"content": '{"fragmenty": [{"tekst"'}},
+        {"done_reason": "length", "message": {"content": '{"fragmenty": [{"tekst"'}},
     ])
     monkeypatch.setattr(retrying, "_post", lambda _payload: next(failed_responses))
     with pytest.raises(BladModelu):
