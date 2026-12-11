@@ -10,7 +10,10 @@ from .odmiana import rdzenie_osoby
 _DATA = Path(__file__).resolve().parents[1] / "dane" / "imiona.txt"
 _PART = r"(?:[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+|[A-ZĄĆĘŁŃÓŚŹŻ]{2,})"
 _TOKEN = rf"{_PART}(?:-{_PART})*"
-_PAIR = re.compile(rf"(?<!\w)({_TOKEN})(?: ({_TOKEN}))? ({_TOKEN})(?!\w)")
+_INITIAL = r"[A-ZĄĆĘŁŃÓŚŹŻ]\."
+_PAIR = re.compile(
+    rf"(?=(?<!\w)(({_TOKEN})(?: ({_TOKEN}))?(?: ({_INITIAL}))? ({_TOKEN})(?!\w)))"
+)
 # "p." liczy się jako zwrot tylko jako samodzielny wyraz: nie po kropce i nie przed kolejnym "p."
 # (skrót "p.p." albo "p. p." przy stawkach; przypadek z 10.12.2026, test 39).
 _HONORIFIC = re.compile(r"(?i)(?<!\w)(?:Państwa|Panią|Panem|Panu|Panie|Pana|Pani|Pan|(?<![\w.])(?<!p\. )p\.(?![ ]*p\.))[ ]+")
@@ -51,17 +54,18 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None) -> list[dict]:
     candidates: list[tuple[int, int]] = []
 
     for match in _PAIR.finditer(tekst):
-        first, middle, last = match.group(1), match.group(2), match.group(3)
+        first, middle = match.group(2), match.group(3)
+        last = match.group(5)
         if not _is_name_form(first):
             continue
         if middle and not _is_name_form(middle):
             continue
         if last.casefold() in _LEGAL or last.casefold() in _STOP or last.casefold() in keep:
             continue
-        name = match.group()
+        name = match.group(1)
         if any(name.casefold() == value or name.casefold() in value for value in keep):
             continue
-        candidates.append((match.start(), match.end()))
+        candidates.append((match.start(1), match.end(1)))
 
     for match in _HONORIFIC.finditer(tekst):
         cursor = match.end()

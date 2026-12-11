@@ -92,6 +92,7 @@ def _regon_iban_kandydaci(tekst: str) -> list[Kandydat]:
 def _telefony(tekst: str) -> list[Kandydat]:
     out = []
     groups = r"(?:\d{3}[ -]?\d{3}[ -]?\d{3}|\d{2}[ -]?\d{3}[ -]?\d{2}[ -]?\d{2}|\d{9})"
+    groups = rf"(?:0{groups}|{groups})"
     number_pattern = re.compile(rf"(?<!\d)({groups})(?!\d)")
     labels = re.compile(r"(?i)\b(?:tel\.?|telefon\w*|kom\.?|komórka|fax)\b")
     money = re.compile(chronione.KWOTA, re.IGNORECASE)
@@ -102,9 +103,12 @@ def _telefony(tekst: str) -> list[Kandydat]:
         before = tekst[max(0, start - 30):start]
         prefix = re.search(r"(?i)(?:\+48|0048)\s*$", before)
         number_label = re.search(r"(?i)\b(?:nr\.?|numer(?:em)?)\s*$", before)
+        has_label = bool(labels.search(before))
+        if len(_cyfry(m.group(1))) == 10 and not has_label:
+            continue
         if prefix:
             start = max(0, start - 30) + prefix.start()
-        elif not labels.search(before) and not number_label:
+        elif not has_label and not number_label:
             continue
         out.append(Kandydat(start, end, tekst[start:end], "telefon"))
     return out

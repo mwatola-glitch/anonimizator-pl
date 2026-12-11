@@ -68,10 +68,13 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
             offsets = []
             base = 0
             if typ == "osoba":
-                pattern = wzorzec_osoby(tekst)
-                words = re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", tekst, re.UNICODE)
-                patterns = [pattern] if pattern else []
-                patterns.extend(single for word in words if (single := wzorzec_osoby(word)))
+                if re.search(r"(?<!\w)[A-ZĄĆĘŁŃÓŚŹŻ]\. ", tekst):
+                    patterns = [wzorzec_fragmentu(tekst)]
+                else:
+                    pattern = wzorzec_osoby(tekst)
+                    words = re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", tekst, re.UNICODE)
+                    patterns = [pattern] if pattern else []
+                    patterns.extend(single for word in words if (single := wzorzec_osoby(word)))
             else:
                 patterns = [pattern for _, pattern in firmy.wzorce_zamian(candidate)]
             for page in strony:
@@ -87,14 +90,17 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
         tekst, typ = candidate["tekst"], candidate["typ"]
         token = rejestr.token(tekst, typ)
         if typ == "osoba":
-            pattern = wzorzec_osoby(tekst)
-            if pattern:
-                variants.append((pattern, token, typ, tekst, tekst, candidate.get("zrodlo", zrodlo)))
-            words = re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", tekst, re.UNICODE)
-            for word in words:
-                word_pattern = None if jest_terminem_umownym(word) else wzorzec_osoby(word)
-                if word_pattern:
-                    variants.append((word_pattern, token, typ, word, tekst, candidate.get("zrodlo", zrodlo)))
+            if re.search(r"(?<!\w)[A-ZĄĆĘŁŃÓŚŹŻ]\. ", tekst):
+                variants.append((wzorzec_fragmentu(tekst), token, typ, tekst, tekst, candidate.get("zrodlo", zrodlo)))
+            else:
+                pattern = wzorzec_osoby(tekst)
+                if pattern:
+                    variants.append((pattern, token, typ, tekst, tekst, candidate.get("zrodlo", zrodlo)))
+                words = re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", tekst, re.UNICODE)
+                for word in words:
+                    word_pattern = None if jest_terminem_umownym(word) else wzorzec_osoby(word)
+                    if word_pattern:
+                        variants.append((word_pattern, token, typ, word, tekst, candidate.get("zrodlo", zrodlo)))
         elif typ == "firma":
             for value, pattern in firmy.wzorce_zamian(candidate):
                 variants.append((pattern, token, typ, value, tekst, candidate.get("zrodlo", zrodlo)))
