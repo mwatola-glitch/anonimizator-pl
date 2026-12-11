@@ -6,6 +6,15 @@ import re
 KONCOWKI = ["iego", "iemu", "owie", "ami", "ach", "ego", "emu", "owi", "iej", "ich", "imi", "ymi", "em", "om", "ie", "ej", "im", "ym", "ów", "a", "y", "i", "e", "ę", "ą", "o", "u"]
 FORMY_PRAWNE = ["Sp. z o.o.", "sp. z o.o.", "SP. Z O.O.", "Spółka z o.o.", "S.A.", "SA", "Sp. k.", "sp. k.", "Sp.k.", "Sp. j.", "sp. j.", "Sp.j.", "Sp. p.", "S.K.A.", "spółka z ograniczoną odpowiedzialnością", "SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ", "spółka akcyjna", "spółka komandytowa", "spółka jawna", "GmbH", "B.V.", "S.R.L.", "Ltd", "LLC", "AB", "AG", "Oy", "A/S", "AS", "s.r.o.", "a.s.", "Kft.", "Ltd.", "Inc.", "S.p.A.", "SAS", "SARL", "N.V.", "NV", "Sp. z o.o. sp. k.", "sp. z o.o. sp.k."]
 FORMY_PRAWNE += ["SpA", "S.p.A", "Srl", "S.r.l.", "d.o.o.", "d.o.o", "SE", "Kft"]
+FORMY_PRAWNE += ["S.à r.l. et Cie, S.C.A.", "S.A R.L. ET CIE, S.C.A.", "S.à r.l.", "S.A R.L.", "S.C.A.", "Limited"]
+TERMINY_UMOWNE = {
+    "Umowa", "Klient", "Faktor", "Faktorant", "Faktoring", "Odbiorca", "Zarząd",
+    "Prezes", "Wiceprezes", "Członek", "Członkiem", "Prokurent", "Imię", "Imienia",
+    "Imieniem", "Nazwa", "Nazwisko", "Strona", "Operator", "Zastawca", "Zastawnik",
+    "Wystawca", "Remitent", "Przekazujący", "Przekazany", "Kredytobiorca", "Dłużnik",
+    "Wierzyciel", "Bank", "Spółka",
+}
+SKROTY_INSTYTUCJI = {"ZUS", "US", "NBP", "KNF", "OWU", "OWUF"}
 ODSTEP_RAW = r"(?:[^\S\r\n\f\v]+|[^\S\r\n\f\v]*\r?\n[^\S\r\n\f\v]*)"
 
 
@@ -42,6 +51,24 @@ def rdzenie_wyrazu(wyraz: str) -> list[str]:
         if len(moved) >= 3 and moved not in roots:
             roots.append(moved)
     return roots
+
+
+def jest_terminem_umownym(fragment: str) -> bool:
+    words = re.findall(r"[^\W\d_]+", fragment, re.UNICODE)
+    if not words:
+        return False
+    term_roots = {
+        root
+        for term in TERMINY_UMOWNE
+        for root in rdzenie_wyrazu(term[0].upper() + term[1:].lower())
+    }
+    for word in words:
+        normalized = word[0].upper() + word[1:].lower()
+        if normalized.casefold() in {item.casefold() for item in SKROTY_INSTYTUCJI}:
+            continue
+        if not term_roots.intersection(rdzenie_wyrazu(normalized)):
+            return False
+    return True
 
 
 def rdzenie_osoby(napis: str) -> list[str]:

@@ -45,6 +45,20 @@ def powody_firm_raw(teksty: list[str], kandydaci: list[dict]) -> list[str]:
     ]
 
 
+def powody_rozstrzelonych(teksty: list[str], kandydaci: list[dict]) -> list[str]:
+    reasons = []
+    for page_no, tekst in enumerate(teksty, 1):
+        aliases = [
+            firmy.alias_zwinięty(candidate["tekst"])
+            for candidate in kandydaci
+            if candidate.get("strona", 1) == page_no
+            and candidate.get("typ") in {"firma", "osoba"}
+        ]
+        if firmy.rozstrzelone_podejrzane(tekst, aliases):
+            reasons.append(f"napis rozstrzelony, strona {page_no}")
+    return reasons
+
+
 def powody_znalezisk(znaleziska: list[dict]) -> list[str]:
     powody = []
     for candidate in znaleziska:
