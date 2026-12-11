@@ -3,9 +3,8 @@
 import re
 from dataclasses import dataclass
 
-from . import firmy
-from . import chronione
-from .odmiana import nazwa_bez_formy_prawnej, rdzenie_osoby, wzorzec_osoby
+from . import chronione, firmy
+from .odmiana import rdzenie_osoby, wzorzec_osoby
 
 
 @dataclass(frozen=True)
@@ -17,7 +16,7 @@ class Zamiana:
     zrodlo: str
 
 
-TYPY = {"nip": "NIP", "pesel": "PESEL", "regon": "REGON", "krs": "KRS", "rachunek": "RACHUNEK", "telefon": "TELEFON", "email": "EMAIL", "adres": "ADRES", "numer": "NUMER"}
+TYPY = {"nip": "NIP", "pesel": "PESEL", "regon": "REGON", "krs": "KRS", "kw": "KW", "rachunek": "RACHUNEK", "telefon": "TELEFON", "email": "EMAIL", "adres": "ADRES", "numer": "NUMER"}
 
 
 class Rejestr:
@@ -41,7 +40,7 @@ class Rejestr:
             self.osoby.append((roots, token))
             return token
         if typ == "firma":
-            short = nazwa_bez_formy_prawnej(napis)
+            short = " ".join(firmy.alias(napis).split())
             core = firmy.rdzen_pierwszego_wyrazu(napis)
             core_key = core[0] if core else None
             for name, existing_core, token in self.firmy:
@@ -68,11 +67,7 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
                 patterns = [pattern] if pattern else []
                 patterns.extend(single for word in words if (single := wzorzec_osoby(word)))
             else:
-                short = nazwa_bez_formy_prawnej(tekst)
-                patterns = [re.compile(re.escape(value), re.IGNORECASE) for value in dict.fromkeys((tekst, short)) if value]
-                core = firmy.rdzen_pierwszego_wyrazu(tekst)
-                if core and not candidate.get("bez_rdzenia"):
-                    patterns.append(core[1])
+                patterns = [pattern for _, pattern in firmy.wzorce_zamian(candidate)]
             for page in strony:
                 offsets.extend(base + match.start() for pattern in patterns for match in pattern.finditer(page))
                 base += len(page) + len("\f")
@@ -95,13 +90,8 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
                 if word_pattern:
                     variants.append((word_pattern, token, typ, word, tekst, candidate.get("zrodlo", zrodlo)))
         elif typ == "firma":
-            alias = nazwa_bez_formy_prawnej(tekst)
-            for value in dict.fromkeys((tekst, alias)):
-                if value:
-                    variants.append((re.compile(re.escape(value), re.IGNORECASE), token, typ, value, tekst, candidate.get("zrodlo", zrodlo)))
-            core = firmy.rdzen_pierwszego_wyrazu(tekst)
-            if core and not candidate.get("bez_rdzenia"):
-                variants.append((core[1], token, typ, core[0], tekst, candidate.get("zrodlo", zrodlo)))
+            for value, pattern in firmy.wzorce_zamian(candidate):
+                variants.append((pattern, token, typ, value, tekst, candidate.get("zrodlo", zrodlo)))
         else:
             variants.append((re.compile(re.escape(tekst)), token, typ, tekst, tekst, candidate.get("zrodlo", zrodlo)))
 

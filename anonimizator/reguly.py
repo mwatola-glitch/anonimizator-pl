@@ -3,6 +3,12 @@
 import re
 from dataclasses import dataclass
 
+from . import chronione
+
+
+KW = re.compile(r"(?<![A-Z0-9])[A-Z]{2}\d[A-Z]/\d{8}/\d(?!\d)")
+PIERWSZENSTWO = {"nip", "pesel", "regon", "krs", "kw", "rachunek", "email", "vat"}
+
 
 @dataclass(frozen=True)
 class Kandydat:
@@ -88,7 +94,7 @@ def _telefony(tekst: str) -> list[Kandydat]:
     groups = r"(?:\d{3}[ -]?\d{3}[ -]?\d{3}|\d{2}[ -]?\d{3}[ -]?\d{2}[ -]?\d{2}|\d{9})"
     number_pattern = re.compile(rf"(?<!\d)({groups})(?!\d)")
     labels = re.compile(r"(?i)\b(?:tel\.?|telefon\w*|kom\.?|komórka|fax)\b")
-    money = re.compile(r"(?<![\d,.])(?:\d{1,3}(?:[ \u00a0.]\d{3})+|\d+)(?:,\d{1,2})?[ \u00a0]?(?:zł|PLN|EUR|USD|gr)(?!\w)", re.IGNORECASE)
+    money = re.compile(chronione.KWOTA, re.IGNORECASE)
     for m in number_pattern.finditer(tekst):
         start, end = m.start(1), m.end(1)
         if any(start < protected.end() and end > protected.start() for protected in money.finditer(tekst)):
@@ -120,7 +126,7 @@ def _adresy(tekst: str) -> list[Kandydat]:
 
 
 def _inne(tekst: str) -> list[Kandydat]:
-    out = []
+    out = [Kandydat(m.start(), m.end(), m.group(), "kw") for m in KW.finditer(tekst)]
     for m in re.finditer(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", tekst):
         out.append(Kandydat(m.start(), m.end(), m.group(), "email"))
     # Numer po „nr” albo „numer”: co najmniej 4 znaki, cyfra oraz litera, „/” albo „-” (założenie projektu z 10.12.2026).
@@ -133,4 +139,8 @@ def _inne(tekst: str) -> list[Kandydat]:
 
 def wykryj(tekst: str) -> list[Kandydat]:
     out = _regon_iban_kandydaci(tekst) + _telefony(tekst) + _adresy(tekst) + _inne(tekst)
-    return sorted(out, key=lambda x: (x.start, -(x.koniec - x.start)))
+    protected = chronione.zakresy_chronione(tekst)
+    return sorted(
+        (x for x in out if x.typ in PIERWSZENSTWO or not chronione.przecina(x.start, x.koniec, protected)),
+        key=lambda x: (x.start, -(x.koniec - x.start)),
+    )

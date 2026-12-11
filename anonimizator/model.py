@@ -6,6 +6,9 @@ from urllib import error, request
 from urllib.parse import urlsplit
 
 
+ZAKLADKA = 300
+
+
 class BladModelu(Exception):
     """Połączenie, odpowiedź HTTP lub JSON modelu są niepoprawne."""
 
@@ -27,6 +30,7 @@ class OllamaKlient:
         sprawdz_url(url)
         self.url = url.rstrip("/")
         self.model = model
+        self.podzialy = 0
         # Limit 300 s: pomiar 10.12.2026 dał 13-17 s na dokument dwustronicowy, więc limit zostawia zapas.
         self.limit_czasu = limit_czasu
 
@@ -68,13 +72,16 @@ class OllamaKlient:
         factor = ", ".join(zachowaj)
         return ("Jesteś narzędziem do anonimizacji dokumentów finansowych. Nie przepisuj tekstu. Wypisz WYŁĄCZNIE fragmenty, które trzeba usunąć, DOSŁOWNIE tak, jak stoją w tekście (z tą samą odmianą, wielkością liter i znakami): imiona i nazwiska osób (każda forma odmiany osobno), nazwy firm klienta i jego odbiorców (z formą prawną), adresy, NIP, KRS, REGON, PESEL, numery rachunków, telefony, e-maile, numery umów. NIE wypisuj: nazw " + factor + ", kwot, procentów, stawek, okresów, dat, nazw stanowisk.")
 
-    def fragmenty(self, tekst: str, zachowaj: list[str], przejscie: str) -> list[dict]:
-        del przejscie
+    def _zapytaj(self, tekst: str, zachowaj: list[str]) -> dict:
         user = self._prompt(zachowaj) + '\n"""' + tekst + '"""'
         # temperature 0 dla powtarzalności, num_ctx 8192 jak przy pomiarze 10.12.2026,
         # keep_alive 30 s, żeby model nie zajmował pamięci karty dłużej, niż trzeba.
-        payload = {"model": self.model, "stream": False, "think": False, "format": self._schemat(), "keep_alive": "30s", "options": {"temperature": 0, "num_ctx": 8192}, "messages": [{"role": "user", "content": user}]}
-        result = self._post(payload)
+        payload = {"model": self.model, "stream": False, "think": False, "format": self._schemat(), "keep_alive": "30s", "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 4096}, "messages": [{"role": "user", "content": user}]}
+        return self._post(payload)
+
+    def _odczytaj_fragmenty(self, result: dict) -> list[dict]:
+        if result.get("done_reason") == "length":
+            raise BladModelu("Odpowiedź Ollamy została ucięta")
         try:
             content = result["message"]["content"]
             parsed = json.loads(content)
@@ -85,7 +92,19 @@ class OllamaKlient:
         except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             raise BladModelu("Odpowiedź Ollamy nie zawiera poprawnego JSON fragmentów") from exc
 
+    def fragmenty(self, tekst: str, zachowaj: list[str], przejscie: str) -> list[dict]:
+        del przejscie
+        result = self._zapytaj(tekst, zachowaj)
+        try:
+            return self._odczytaj_fragmenty(result)
+        except BladModelu:
+            self.podzialy += 1
+            srodek = len(tekst) // 2
+            lewy = tekst[:srodek + ZAKLADKA // 2]
+            prawy = tekst[max(0, srodek - ZAKLADKA // 2):]
+            return self._odczytaj_fragmenty(self._zapytaj(lewy, zachowaj)) + self._odczytaj_fragmenty(self._zapytaj(prawy, zachowaj))
+
     def zwolnij(self) -> None:
         # Jedno żądanie z keep_alive=0 zwalnia pamięć karty po zakończeniu pracy.
-        payload = {"model": self.model, "stream": False, "think": False, "keep_alive": 0, "messages": [{"role": "user", "content": ""}]}
+        payload = {"model": self.model, "stream": False, "think": False, "keep_alive": 0, "options": {"num_predict": 4096}, "messages": [{"role": "user", "content": ""}]}
         self._post(payload)

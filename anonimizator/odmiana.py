@@ -5,6 +5,15 @@ import re
 # Lista końcówek i minimalna długość rdzenia (3 znaki) to założenia projektu z 10.12.2026; testy utrwalają ich działanie.
 KONCOWKI = ["iego", "iemu", "owie", "ami", "ach", "ego", "emu", "owi", "iej", "ich", "imi", "ymi", "em", "om", "ie", "ej", "im", "ym", "ów", "a", "y", "i", "e", "ę", "ą", "o", "u"]
 FORMY_PRAWNE = ["Sp. z o.o.", "sp. z o.o.", "SP. Z O.O.", "Spółka z o.o.", "S.A.", "SA", "Sp. k.", "sp. k.", "Sp.k.", "Sp. j.", "sp. j.", "Sp.j.", "Sp. p.", "S.K.A.", "spółka z ograniczoną odpowiedzialnością", "SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ", "spółka akcyjna", "spółka komandytowa", "spółka jawna", "GmbH", "B.V.", "S.R.L.", "Ltd", "LLC", "AB", "AG", "Oy", "A/S", "AS", "s.r.o.", "a.s.", "Kft.", "Ltd.", "Inc.", "S.p.A.", "SAS", "SARL", "N.V.", "NV", "Sp. z o.o. sp. k.", "sp. z o.o. sp.k."]
+FORMY_PRAWNE += ["SpA", "S.p.A", "Srl", "S.r.l.", "d.o.o.", "d.o.o", "SE", "Kft"]
+ODSTEP_RAW = r"(?:[^\S\r\n\f\v]+|[^\S\r\n\f\v]*\r?\n[^\S\r\n\f\v]*)"
+
+
+def wzorzec_form_prawnych(odstep: str) -> str:
+    return "|".join(
+        odstep.join(map(re.escape, forma.split()))
+        for forma in sorted(FORMY_PRAWNE, key=len, reverse=True)
+    )
 
 
 def rdzen(wyraz: str) -> str | None:
@@ -50,7 +59,7 @@ def rdzenie_osoby(napis: str) -> list[str]:
     return [root for root in result if root]
 
 
-def wzorzec_osoby(napis: str) -> re.Pattern | None:
+def wzorzec_osoby(napis: str, znak_graniczny: str = r"\w") -> re.Pattern | None:
     words = re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", napis, re.UNICODE)
     groups = [[rdzenie_wyrazu(part) for part in word.split("-")] for word in words]
     if not any(any(parts) for parts in groups):
@@ -70,7 +79,7 @@ def wzorzec_osoby(napis: str) -> re.Pattern | None:
                     alternatives.append(changed + r"(?:e|ie)")
             part_patterns.append("(?:" + "|".join(alternatives) + ")")
         words.append("-".join(part_patterns))
-    return re.compile(r"(?<!\w)" + r"\s+".join(words) + r"(?!\w)", re.IGNORECASE)
+    return re.compile(rf"(?<!{znak_graniczny})" + r"\s+".join(words) + rf"(?!{znak_graniczny})", re.IGNORECASE)
 
 
 def wzorce_rdzeni_osoby(napis: str) -> list[re.Pattern]:
@@ -81,5 +90,6 @@ def wzorce_rdzeni_osoby(napis: str) -> list[re.Pattern]:
 def nazwa_bez_formy_prawnej(napis: str) -> str:
     result = napis.strip()
     for forma in sorted(FORMY_PRAWNE, key=len, reverse=True):
-        result = re.sub(r"\s+" + re.escape(forma) + r"\.?$", "", result, flags=re.IGNORECASE).strip()
-    return result
+        pattern = ODSTEP_RAW.join(map(re.escape, forma.split()))
+        result = re.sub(r"\s+" + pattern + r"\.?$", "", result, flags=re.IGNORECASE).strip()
+    return result.translate(str.maketrans("", "", '„”"'))
