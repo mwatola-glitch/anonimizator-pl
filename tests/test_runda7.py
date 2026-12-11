@@ -63,20 +63,26 @@ def test_xlsx_jest_eksportowany_do_csv_z_zachowaniem_wierszy(tmp_path):
     text = (output / "strony.txt").read_text(encoding="utf-8")
     for leaked in ("ZIELONE ŁANY", "VELOMAR", "1110002236", "1110003336"):
         assert leaked not in text
-    for preserved in ("300 000,00 zł", "500 000,00 zł", "60 dni", "45 dni"):
+    # LibreOffice zapisuje kwotę tak, jak jest wyświetlana: separator tysięcy to twarda spacja (U+00A0);
+    # anonimizator nie przepisuje tekstu, więc kwota zostaje w tej postaci.
+    for preserved in ("300\u00a0000,00 zł", "500\u00a0000,00 zł", "60 dni", "45 dni"):
         assert preserved in text
     assert re.search(r"(?m)^1;\[FIRMA ", text)
     assert list(temp.iterdir()) == []
 
 
-@pytest.mark.parametrize("zawartosc", [b"nie docx"])
-def test_blad_konwersji_nieprawidlowego_docx_ma_kod_2_i_sprzata(tmp_path, zawartosc):
-    plik = tmp_path / "bledny.docx"
-    plik.write_bytes(zawartosc)
+def test_blad_konwersji_ma_kod_2_i_sprzata(tmp_path):
+    # Plik z dowolnymi bajtami LibreOffice otwiera jako tekst i konwertuje bez błędu
+    # (pomiar 11.12.2026), więc błąd konwersji odtwarza program soffice kończący się kodem 1.
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    falszywy = bin_dir / "soffice"
+    falszywy.write_text("#!/bin/sh\necho 'blad konwersji' >&2\nexit 1\n", encoding="utf-8")
+    falszywy.chmod(0o755)
     temp = tmp_path / "tymczasowe"
     temp.mkdir()
     output = tmp_path / "wynik"
-    result = _uruchom_cli(plik, output, temp, _atrapka(tmp_path))
+    result = _uruchom_cli(OFFICE / "umowa.docx", output, temp, _atrapka(tmp_path), path=bin_dir)
 
     assert result.returncode == 2, result.stderr
     assert "Obsługiwane są pliki .txt i .pdf" not in result.stderr
