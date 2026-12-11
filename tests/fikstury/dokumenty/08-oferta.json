@@ -1,0 +1,90 @@
+{
+  "zachowaj": [
+    "02.12.2026",
+    "4 000 000 zł",
+    "24 miesięcy",
+    "90%",
+    "0,35%",
+    "WIBOR 3M + 1,90 p.p.",
+    "0,2%",
+    "1 000 zł",
+    "150000000 zł",
+    "Faktoria Testowa S.A."
+  ],
+  "znika": [
+    {
+      "napis": "FT/2026/08/0457",
+      "typ": "numer"
+    },
+    {
+      "napis": "Transbałt S.A.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Transbałt",
+      "typ": "firma"
+    },
+    {
+      "napis": "al. Jana Pawła II 45/12, 31-864 Kraków",
+      "typ": "adres"
+    },
+    {
+      "napis": "1110001171",
+      "typ": "nip"
+    },
+    {
+      "napis": "450 345 678",
+      "typ": "telefon"
+    },
+    {
+      "napis": "m.dabrowski@transbalt.example",
+      "typ": "email"
+    },
+    {
+      "napis": "Velomar Logistics S.A.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Zielony Kłos Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Termoplast Wielkopolska Sp. j.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Annie Zielińskiej",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Anną Zielińską",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Michał Dąbrowski",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Michale Dąbrowskim",
+      "typ": "osoba"
+    }
+  ],
+  "zostaje": [
+    "02.12.2026",
+    "4 000 000 zł",
+    "24 miesięcy",
+    "90%",
+    "0,35%",
+    "WIBOR 3M + 1,90 p.p.",
+    "0,2%",
+    "1 000 zł",
+    "150000000 zł",
+    "Faktoria Testowa S.A."
+  ],
+  "trudne": [
+    {
+      "napis": "Michale Dąbrowskim",
+      "typ": "osoba"
+    }
+  ]
+}

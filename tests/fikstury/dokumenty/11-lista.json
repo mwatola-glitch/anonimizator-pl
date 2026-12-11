@@ -1,0 +1,77 @@
+{
+  "zachowaj": [
+    "1 200 000 zł",
+    "850 000,00 PLN",
+    "150 000 000 zł",
+    "60 dni",
+    "45 dni",
+    "90 dni"
+  ],
+  "znika": [
+    {
+      "napis": "FT/2026/11/0457",
+      "typ": "numer"
+    },
+    {
+      "napis": "Zielony Kłos Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Zielony Kłos",
+      "typ": "firma"
+    },
+    {
+      "napis": "1110001107",
+      "typ": "nip"
+    },
+    {
+      "napis": "PL61 1090 1014 0000 0712 1981 2874",
+      "typ": "rachunek"
+    },
+    {
+      "napis": "450 345 678",
+      "typ": "telefon"
+    },
+    {
+      "napis": "Transbałt S.A.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Drewlinex Kalisz Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Grysbet Opole Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "1110002213",
+      "typ": "nip"
+    },
+    {
+      "napis": "1110003336",
+      "typ": "nip"
+    },
+    {
+      "napis": "1110004436",
+      "typ": "nip"
+    },
+    {
+      "napis": "Dorota Mróz",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Michał Dąbrowski",
+      "typ": "osoba"
+    }
+  ],
+  "zostaje": [
+    "1 200 000 zł",
+    "850 000,00 PLN",
+    "150 000 000 zł",
+    "60 dni",
+    "45 dni",
+    "90 dni"
+  ],
+  "trudne": []
+}

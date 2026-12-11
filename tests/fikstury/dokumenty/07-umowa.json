@@ -1,0 +1,124 @@
+{
+  "zachowaj": [
+    "14.11.2026",
+    "150 000 000 zł",
+    "0,45%",
+    "2 500 zł",
+    "WIBOR 1M + 2,30 p.p.",
+    "90 dni",
+    "1 200 000 zł",
+    "850 000,00 PLN",
+    "300 zł",
+    "12 miesięcy",
+    "Bank Faktoringowy Przykład S.A."
+  ],
+  "znika": [
+    {
+      "napis": "FT/2026/07/0457",
+      "typ": "numer"
+    },
+    {
+      "napis": "Hurtownia Spożywcza Grzybek i Wspólnicy Sp. k.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Hurtownia Spożywcza Grzybek i Wspólnicy",
+      "typ": "firma"
+    },
+    {
+      "napis": "ul. Piotrkowska 120 lok. 4, 90-006 Łódź",
+      "typ": "adres"
+    },
+    {
+      "napis": "1110001165",
+      "typ": "nip"
+    },
+    {
+      "napis": "123456762",
+      "typ": "regon"
+    },
+    {
+      "napis": "0000000019",
+      "typ": "krs"
+    },
+    {
+      "napis": "PL61 1090 1014 0000 0712 1981 2874",
+      "typ": "rachunek"
+    },
+    {
+      "napis": "450 345 678",
+      "typ": "telefon"
+    },
+    {
+      "napis": "d.mroz@hurtownia-spozywcza-grzybek-i-wspolnicy.example",
+      "typ": "email"
+    },
+    {
+      "napis": "Grysbet Opole Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Transbałt S.A.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Katarzyna Wróbel",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Katarzyny Wróbel",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Katarzynę Wróbel",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Piotr Wróbel",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Piotra Wróbla",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Piotrowi Wróblowi",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Dorota Mróz",
+      "typ": "osoba"
+    }
+  ],
+  "zostaje": [
+    "14.11.2026",
+    "150 000 000 zł",
+    "0,45%",
+    "2 500 zł",
+    "WIBOR 1M + 2,30 p.p.",
+    "90 dni",
+    "1 200 000 zł",
+    "850 000,00 PLN",
+    "300 zł",
+    "12 miesięcy",
+    "Bank Faktoringowy Przykład S.A."
+  ],
+  "trudne": [
+    {
+      "napis": "Piotr Wróbel",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Piotra Wróbla",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Piotrowi Wróblowi",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Piotra Wróbla",
+      "typ": "osoba"
+    }
+  ]
+}

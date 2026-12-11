@@ -1,0 +1,91 @@
+"""Regułowe wykrywanie osób z listy imion PESEL."""
+
+from functools import lru_cache
+from pathlib import Path
+import re
+
+from . import firmy
+from .odmiana import rdzenie_osoby
+
+_DATA = Path(__file__).resolve().parents[1] / "dane" / "imiona.txt"
+_PART = r"(?:[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+|[A-ZĄĆĘŁŃÓŚŹŻ]{2,})"
+_TOKEN = rf"{_PART}(?:-{_PART})*"
+_PAIR = re.compile(rf"(?<!\w)({_TOKEN})(?: ({_TOKEN}))? ({_TOKEN})(?!\w)")
+# "p." liczy się jako zwrot tylko jako samodzielny wyraz: nie po kropce i nie przed kolejnym "p."
+# (skrót "p.p." albo "p. p." przy stawkach; przypadek z 10.12.2026, test 39).
+_HONORIFIC = re.compile(r"(?i)(?<!\w)(?:Państwa|Panią|Panem|Panu|Panie|Pana|Pani|Pan|(?<![\w.])(?<!p\. )p\.(?![ ]*p\.))[ ]+")
+_TITLES = {"Prezes", "Prezesie", "Prezesa", "Dyrektor", "Dyrektorze", "Dyrektora", "Mecenas", "Mecenasie", "Doktor", "Doktorze", "Profesor", "Profesorze", "Kierownik", "Kierowniku", "Inżynier", "Inżynierze"}
+_LEGAL = {item.casefold() for item in firmy.FORMY_PRAWNE}
+_STOP = {item.casefold() for item in firmy.STOP_FIRMY}
+_TOKEN_RE = re.compile(_TOKEN)
+
+
+@lru_cache(maxsize=1)
+def _roots() -> set[str]:
+    names = _DATA.read_text(encoding="utf-8").splitlines()
+    return {root.casefold() for name in names for root in rdzenie_osoby(name)}
+
+
+def _is_name_form(word: str) -> bool:
+    parts = word.split("-")
+    return len(parts) == 1 and any(root.casefold() in _roots() for root in rdzenie_osoby(word))
+
+
+def _overlap_longest(candidates: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    selected = []
+    group = []
+    group_end = -1
+    for start, end in sorted(candidates):
+        if group and start >= group_end:
+            selected.append(min(group, key=lambda span: (-(span[1] - span[0]), span[0])))
+            group = []
+        group.append((start, end))
+        group_end = max(group_end, end)
+    if group:
+        selected.append(min(group, key=lambda span: (-(span[1] - span[0]), span[0])))
+    return selected
+
+
+def wykryj(tekst: str, zachowaj: list[str] | None = None) -> list[dict]:
+    keep = [value.casefold() for value in (zachowaj or [])]
+    candidates: list[tuple[int, int]] = []
+
+    for match in _PAIR.finditer(tekst):
+        first, middle, last = match.group(1), match.group(2), match.group(3)
+        if not _is_name_form(first):
+            continue
+        if middle and not _is_name_form(middle):
+            continue
+        if last.casefold() in _LEGAL or last.casefold() in _STOP or last.casefold() in keep:
+            continue
+        name = match.group()
+        if any(name.casefold() == value or name.casefold() in value for value in keep):
+            continue
+        candidates.append((match.start(), match.end()))
+
+    for match in _HONORIFIC.finditer(tekst):
+        cursor = match.end()
+        words = []
+        ends = []
+        for _ in range(3):
+            token = _TOKEN_RE.match(tekst, cursor)
+            if not token:
+                break
+            words.append(token.group())
+            ends.append(token.end())
+            cursor = token.end()
+            if cursor >= len(tekst) or tekst[cursor] != " ":
+                break
+            cursor += 1
+        if not words or words[0].casefold() in {item.casefold() for item in _TITLES}:
+            continue
+        for end in ends:
+            name = tekst[match.end():end]
+            if any(name.casefold() == value or name.casefold() in value for value in keep):
+                continue
+            candidates.append((match.end(), end))
+
+    result = []
+    for start, end in _overlap_longest(candidates):
+        result.append({"tekst": tekst[start:end], "typ": "osoba", "zrodlo": "osoby"})
+    return result

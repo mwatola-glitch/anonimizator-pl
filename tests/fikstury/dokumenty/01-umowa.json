@@ -1,0 +1,116 @@
+{
+  "zachowaj": [
+    "14.11.2026",
+    "150 000 000 zł",
+    "0,45%",
+    "2 500 zł",
+    "WIBOR 1M + 2,30 p.p.",
+    "90 dni",
+    "1 200 000 zł",
+    "850 000,00 PLN",
+    "300 zł",
+    "12 miesięcy",
+    "Faktoria Testowa S.A."
+  ],
+  "znika": [
+    {
+      "napis": "FT/2026/01/0457",
+      "typ": "numer"
+    },
+    {
+      "napis": "Grysbet Opole Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Grysbet Opole",
+      "typ": "firma"
+    },
+    {
+      "napis": "ul. Piotrkowska 120 lok. 4, 90-006 Łódź",
+      "typ": "adres"
+    },
+    {
+      "napis": "1110001107",
+      "typ": "nip"
+    },
+    {
+      "napis": "123456704",
+      "typ": "regon"
+    },
+    {
+      "napis": "0000000019",
+      "typ": "krs"
+    },
+    {
+      "napis": "PL61 1090 1014 0000 0712 1981 2874",
+      "typ": "rachunek"
+    },
+    {
+      "napis": "450 345 678",
+      "typ": "telefon"
+    },
+    {
+      "napis": "j.pawlak@grysbet-opole.example",
+      "typ": "email"
+    },
+    {
+      "napis": "Velomar Logistics S.A.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Zielony Kłos Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Anna Zielińska",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Anny Zielińskiej",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Annę Zielińską",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Tomasz Kęsicki",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Tomasza Kęsickiego",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Tomaszowi Kęsickiemu",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Joanna Pawlak",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Grysbetu",
+      "typ": "firma"
+    }
+  ],
+  "zostaje": [
+    "14.11.2026",
+    "150 000 000 zł",
+    "0,45%",
+    "2 500 zł",
+    "WIBOR 1M + 2,30 p.p.",
+    "90 dni",
+    "1 200 000 zł",
+    "850 000,00 PLN",
+    "300 zł",
+    "12 miesięcy",
+    "Faktoria Testowa S.A."
+  ],
+  "trudne": [
+    {
+      "napis": "Grysbetu",
+      "typ": "firma"
+    }
+  ]
+}

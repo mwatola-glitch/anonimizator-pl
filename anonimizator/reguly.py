@@ -1,0 +1,136 @@
+"""Wykrywanie identyfikatorów regułami z kontrolą sum."""
+
+import re
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Kandydat:
+    start: int
+    koniec: int
+    tekst: str
+    typ: str
+
+
+def _cyfry(s: str) -> str:
+    return re.sub(r"\D", "", s)
+
+
+def _nip_ok(d: str) -> bool:
+    return len(d) == 10 and sum(int(c) * w for c, w in zip(d[:9], (6, 5, 7, 2, 3, 4, 5, 6, 7))) % 11 == int(d[-1])
+
+
+def _regon_ok(d: str) -> bool:
+    if len(d) == 9:
+        w = (8, 9, 2, 3, 4, 5, 6, 7)
+    elif len(d) == 14:
+        w = (2, 4, 8, 5, 0, 9, 7, 3, 6, 1, 2, 4, 8)
+    else:
+        return False
+    check = sum(int(c) * weight for c, weight in zip(d[:-1], w)) % 11
+    return int(d[-1]) == (0 if check == 10 else check)
+
+
+def _pesel_ok(d: str) -> bool:
+    return len(d) == 11 and (10 - sum(int(c) * w for c, w in zip(d[:10], (1, 3, 7, 9, 1, 3, 7, 9, 1, 3))) % 10) % 10 == int(d[-1])
+
+
+def _iban_ok(s: str) -> bool:
+    d = _cyfry(s)
+    if len(d) != 26:
+        return False
+    return int(d[2:] + "2521" + d[:2]) % 97 == 1
+
+
+def _etykieta(tekst: str, pozycja: int, nazwa: str) -> bool:
+    begin = max(0, pozycja - 15)
+    before = tekst[begin:pozycja]
+    for match in re.finditer(rf"(?i)\b{re.escape(nazwa)}\b", before):
+        # Wstawiony token nie jest etykietą, także gdy okno 15 znaków tnie token.
+        start, end = begin + match.start(), begin + match.end()
+        if start > 0 and tekst[start - 1] == "[" and end < len(tekst) and tekst[end] == "]":
+            continue
+        return True
+    return False
+
+
+def _regon_iban_kandydaci(tekst: str) -> list[Kandydat]:
+    out = []
+    for m in re.finditer(r"(?<!\d)(?:PL\s*)?(?:\d[ -]?){10}(?!\d)", tekst, re.IGNORECASE):
+        raw = m.group()
+        digits = _cyfry(raw)
+        if _nip_ok(digits) or _etykieta(tekst, m.start(), "NIP"):
+            out.append(Kandydat(m.start(), m.end(), raw, "nip"))
+    for m in re.finditer(r"(?<!\d)\d{11}(?!\d)", tekst):
+        if _pesel_ok(m.group()) or _etykieta(tekst, m.start(), "PESEL"):
+            out.append(Kandydat(m.start(), m.end(), m.group(), "pesel"))
+    for m in re.finditer(r"(?<!\d)\d{9}(?!\d)|(?<!\d)\d{14}(?!\d)", tekst):
+        if _regon_ok(m.group()) or _etykieta(tekst, m.start(), "REGON"):
+            out.append(Kandydat(m.start(), m.end(), m.group(), "regon"))
+    for m in re.finditer(r"(?<!\d)(?:PL\s*)?(?:\d[ ]?){26}(?!\d)", tekst, re.IGNORECASE):
+        raw = m.group()
+        if _iban_ok(raw):
+            out.append(Kandydat(m.start(), m.end(), raw, "rachunek"))
+    for m in re.finditer(r"(?<!\d)\d{10}(?!\d)", tekst):
+        label = re.search(r"(?i)\bKRS\b\s*$", tekst[max(0, m.start() - 15):m.start()])
+        if label or m.group().startswith("0000"):
+            start = max(0, m.start() - 15) + label.start() if label else m.start()
+            out.append(Kandydat(start, m.end(), tekst[start:m.end()], "krs"))
+    ue = "AT BE BG CY CZ DE DK EE EL ES FI FR HR HU IE IT LT LU LV MT NL PT RO SE SI SK"
+    # Kody krajów UE bez PL (PL obsługuje reguła NIP); 8-12 znaków z co najmniej 8 cyframi: założenie projektu z 10.12.2026.
+    for m in re.finditer(rf"(?<!\w)(?:{ue.replace(' ', '|')})(?=[0-9A-Z]{{8,12}}\b)(?=[0-9A-Z]*\d{{8}})[0-9A-Z]{{8,12}}(?!\w)", tekst, re.IGNORECASE):
+        out.append(Kandydat(m.start(), m.end(), m.group(), "nip"))
+    return out
+
+
+def _telefony(tekst: str) -> list[Kandydat]:
+    out = []
+    groups = r"(?:\d{3}[ -]?\d{3}[ -]?\d{3}|\d{2}[ -]?\d{3}[ -]?\d{2}[ -]?\d{2}|\d{9})"
+    number_pattern = re.compile(rf"(?<!\d)({groups})(?!\d)")
+    labels = re.compile(r"(?i)\b(?:tel\.?|telefon\w*|kom\.?|komórka|fax)\b")
+    money = re.compile(r"(?<![\d,.])(?:\d{1,3}(?:[ \u00a0.]\d{3})+|\d+)(?:,\d{1,2})?[ \u00a0]?(?:zł|PLN|EUR|USD|gr)(?!\w)", re.IGNORECASE)
+    for m in number_pattern.finditer(tekst):
+        start, end = m.start(1), m.end(1)
+        if any(start < protected.end() and end > protected.start() for protected in money.finditer(tekst)):
+            continue
+        before = tekst[max(0, start - 30):start]
+        prefix = re.search(r"(?i)(?:\+48|0048)\s*$", before)
+        number_label = re.search(r"(?i)\b(?:nr\.?|numer(?:em)?)\s*$", before)
+        if prefix:
+            start = max(0, start - 30) + prefix.start()
+        elif not labels.search(before) and not number_label:
+            continue
+        out.append(Kandydat(start, end, tekst[start:end], "telefon"))
+    return out
+
+
+def _adresy(tekst: str) -> list[Kandydat]:
+    out = []
+    miejscowosc = r"[A-ZŁŚŻŹĆŃÓĘĄ][\wŁŚŻŹĆŃÓĘĄłśżźćńóęą-]*(?:[ \t]+[A-ZŁŚŻŹĆŃÓĘĄ][\wŁŚŻŹĆŃÓĘĄłśżźćńóęą-]*)*"
+    zip_city = re.compile(rf"(?<!\d)\d{{2}}-\d{{3}}[ \t]+{miejscowosc}")
+    for m in zip_city.finditer(tekst):
+        begin = m.start()
+        prefixes = list(re.finditer(r"(?i)\b(?:ul\.|al\.|pl\.|os\.|ulica|aleja)[ \t]+[^,;\n]+,[ \t]*$", tekst[:begin]))
+        if prefixes:
+            start = prefixes[-1].start()
+            out.append(Kandydat(start, m.end(), tekst[start:m.end()], "adres"))
+        else:
+            out.append(Kandydat(m.start(), m.end(), m.group(), "adres"))
+    return out
+
+
+def _inne(tekst: str) -> list[Kandydat]:
+    out = []
+    for m in re.finditer(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", tekst):
+        out.append(Kandydat(m.start(), m.end(), m.group(), "email"))
+    # Numer po „nr” albo „numer”: co najmniej 4 znaki, cyfra oraz litera, „/” albo „-” (założenie projektu z 10.12.2026).
+    for m in re.finditer(r"(?i)\b(?:nr|numer)\s+([A-Z0-9][A-Z0-9/-]{3,})\b", tekst):
+        token = m.group(1)
+        if re.search(r"\d", token) and re.search(r"[/\-A-Z]", token, re.IGNORECASE):
+            out.append(Kandydat(m.start(1), m.end(1), token, "numer"))
+    return out
+
+
+def wykryj(tekst: str) -> list[Kandydat]:
+    out = _regon_iban_kandydaci(tekst) + _telefony(tekst) + _adresy(tekst) + _inne(tekst)
+    return sorted(out, key=lambda x: (x.start, -(x.koniec - x.start)))

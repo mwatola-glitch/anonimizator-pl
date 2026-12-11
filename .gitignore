@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# wyniki uruchomień: mogą zawierać oryginały zamian
+wynik/
+slad*.json

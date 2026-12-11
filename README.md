@@ -1,0 +1,72 @@
+# anonimizator-pl
+
+Lokalna anonimizacja polskich dokumentów finansowych (umowy, oferty, decyzje kredytowe i faktoringowe, listy odbiorców, maile) przed wysłaniem ich do zewnętrznego modelu językowego. Narzędzie usuwa dane osób i firm, a zostawia kwoty, stawki, okresy, daty i nazwy wskazane do zachowania. Cała praca odbywa się na Twoim komputerze: model działa przez Ollamę pod adresem lokalnym, a narzędzie odmawia połączenia z innym adresem.
+
+Narzędzie nie przepisuje dokumentu. Model tylko wskazuje fragmenty do usunięcia, a podmiany robi kod, więc tekst poza zamienionymi fragmentami zostaje bez zmian.
+
+## Jak działa
+
+1. **Reguły z sumami kontrolnymi:** NIP, PESEL, REGON (9 i 14 cyfr), rachunek IBAN, zagraniczny numer VAT, KRS, telefon, e-mail, adres, numer umowy.
+2. **Osoby bez modelu:** lista 3595 imion z rejestru PESEL (`dane/imiona.txt`, źródło w `dane/ZRODLO.md`) z odmianą nazwisk, ruchomym „e” i zwrotami („Pani”, „p.”).
+3. **Firmy bez modelu:** nazwa przed formą prawną (polską i zagraniczną) albo po słowie typu „Spółdzielnia” czy „PPHU”.
+4. **Model lokalny** (domyślnie `qwen3.5:9b`): wskazuje to, czego reguły nie znają, na przykład firmę bez formy prawnej.
+5. **Bramka:** sprawdza wynik regułami, warstwą bez modelu i drugim przejściem modelu, a do tego, czy kwoty, stawki, okresy, daty i nazwy z `--zachowaj` są nietknięte. Gdy coś zostało, wynik nie powstaje (kod 3).
+
+Wyniki pomiarów: `docs/pomiar-2026-12-10.md`.
+
+## Wymagania
+
+- Python 3.12 (na nim działają testy); kod używa tylko biblioteki standardowej, a testy potrzebują `pytest`;
+- `pdftotext` i `pdfinfo` z pakietu `poppler-utils`;
+- [Ollama](https://ollama.com) z modelem: `ollama pull qwen3.5:9b`.
+
+## Uruchomienie
+
+```sh
+python3 anonimizuj.py umowa.pdf --wyjscie wynik --zachowaj "Faktoria Testowa S.A."
+```
+
+Opcje: `--model`, `--ollama`, `--naprawy`, `--zachowaj` (można podać wielokrotnie) i `--slad`. Model i adres można ustawić zmiennymi `ANONIMIZATOR_MODEL` oraz `ANONIMIZATOR_OLLAMA`.
+
+Sukces tworzy `strony.txt` i `raport.json` w katalogu wyjściowym. Raport nie zawiera usuniętych wartości. Plik śladu (`--slad`) zawiera oryginały zamian i jest zapisywany atomowo z prawami `0600`. Gdy bramka nie przejdzie, zapisany zostaje sam raport, bez `strony.txt`.
+
+Do testów można ustawić `ANONIMIZATOR_ATRAPA` na ścieżkę pliku JSON z listą obiektów `{"tekst":"...","typ":"firma"}`. Atrapa zwraca tylko pozycje, których tekst występuje dosłownie w danym fragmencie, i nie łączy się z Ollamą.
+
+## Kody wyjścia
+
+- `0` anonimizacja zakończona i bramka zaliczona
+- `2` błąd użycia, pliku albo nielokalny adres Ollamy
+- `3` bramka wykryła problem; `strony.txt` nie powstaje
+- `4` błąd połączenia albo odpowiedzi Ollamy
+- `5` PDF nie ma warstwy tekstowej
+
+## Testy i ocena
+
+```sh
+python3 -m pytest -q tests
+python3 ocena.py tests/fikstury/dokumenty --bez-modelu
+python3 ocena.py tests/fikstury/dokumenty --model qwen3.5:9b
+```
+
+`ocena.py` liczy na fikcyjnych dokumentach wycieki (wrażliwy napis obecny w wyniku, który przeszedł bramkę), szkody (brak kwoty, stawki, okresu, daty albo zachowanej nazwy) i zatrzymania przez bramkę. Testy i ocena bez modelu uruchamiają się na GitHubie przy każdej zmianie; ocena z modelem wymaga Ollamy i działa lokalnie.
+
+## Ograniczenia
+
+- Brak OCR: skan bez warstwy tekstu kończy się kodem 5.
+- Narzędzie nie anonimizuje elementów graficznych ani metadanych PDF.
+- Znane luki warstwy bez modelu: inicjał z nazwiskiem („J. Nowak”), telefon bez etykiety, telefony zagraniczne, firma bez formy prawnej. Model domyka je w zmierzonych przypadkach, ale nie ma na to gwarancji.
+- Wynik przed wysłaniem warto przejrzeć: bramka zmniejsza ryzyko wycieku, ale go nie wyklucza.
+
+## Jak pomóc
+
+Każda poprawka zaczyna się od przypadku, w którym coś przeciekło albo zostało niepotrzebnie zamienione:
+
+1. Zgłoszenie opisuje przypadek tekstem **zmyślonym** na wzór prawdziwego. Nigdy nie wklejaj prawdziwego dokumentu ani jego fragmentu: zgłoszenia są publiczne.
+2. Przypadek trafia do testów jako czerwony test (osobny commit), potem przychodzi poprawka, która go zazielenia.
+3. Nowe fikcyjne dokumenty dodaje się przez `tests/fikstury/generuj.py`; zasady doboru numerów opisuje komentarz w tym pliku.
+
+Zestawy kontrolne, których nie używa się do poprawek, trzymamy poza repozytorium: gdyby były jawne, poprawki dopasowywałyby się do nich i zestawy przestałyby cokolwiek mierzyć. Wyniki na tych zestawach publikujemy w `docs/`.
+
+## Licencja
+
+Kod: MIT (`LICENSE`). Lista imion: dane.gov.pl, licencja CC0 1.0 (`dane/ZRODLO.md`).

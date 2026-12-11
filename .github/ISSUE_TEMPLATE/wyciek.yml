@@ -1,0 +1,36 @@
+name: Wyciek albo zbędna zamiana
+description: Dane osoby lub firmy zostały w wyniku albo narzędzie zamieniło coś, co miało zostać.
+title: "Wyciek: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Zgłoszenia są publiczne.** Nie wklejaj prawdziwego dokumentu ani jego fragmentu, nawet po anonimizacji.
+        Opisz przypadek tekstem zmyślonym na wzór prawdziwego: ten sam układ, inne nazwiska, firmy i numery.
+  - type: textarea
+    id: tekst
+    attributes:
+      label: Zmyślony tekst wejściowy
+      description: Najkrótszy fragment, na którym problem występuje.
+    validations:
+      required: true
+  - type: textarea
+    id: oczekiwane
+    attributes:
+      label: Co powinno zniknąć albo zostać
+    validations:
+      required: true
+  - type: textarea
+    id: wynik
+    attributes:
+      label: Co zwróciło narzędzie
+      description: Wynik dla zmyślonego tekstu, model (`--model`) i kod wyjścia.
+    validations:
+      required: true
+  - type: checkboxes
+    id: dane
+    attributes:
+      label: Potwierdzenie
+      options:
+        - label: Tekst jest zmyślony i nie pochodzi z prawdziwego dokumentu.
+          required: true

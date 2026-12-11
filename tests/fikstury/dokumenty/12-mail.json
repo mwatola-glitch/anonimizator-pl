@@ -1,0 +1,67 @@
+{
+  "zachowaj": [
+    "3 000 000 zł",
+    "90 dni",
+    "0,55%",
+    "WIBOR 1M + 2,80 p.p.",
+    "Bank Faktoringowy Przykład S.A."
+  ],
+  "znika": [
+    {
+      "napis": "Velomar Logistics S.A.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Velomar Logistics",
+      "typ": "firma"
+    },
+    {
+      "napis": "ul. Portowa 22, 80-560 Gdańsk",
+      "typ": "adres"
+    },
+    {
+      "napis": "1110001113",
+      "typ": "nip"
+    },
+    {
+      "napis": "0000000019",
+      "typ": "krs"
+    },
+    {
+      "napis": "450 345 678",
+      "typ": "telefon"
+    },
+    {
+      "napis": "22 960 40 10",
+      "typ": "telefon"
+    },
+    {
+      "napis": "g.nowicki@velomar-logistics.example",
+      "typ": "email"
+    },
+    {
+      "napis": "Zielony Kłos Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Joanną Pawlak",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Tomaszowi Kęsickiemu",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Grzegorz Nowicki",
+      "typ": "osoba"
+    }
+  ],
+  "zostaje": [
+    "3 000 000 zł",
+    "90 dni",
+    "0,55%",
+    "WIBOR 1M + 2,80 p.p.",
+    "Bank Faktoringowy Przykład S.A."
+  ],
+  "trudne": []
+}

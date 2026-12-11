@@ -1,0 +1,67 @@
+{
+  "zachowaj": [
+    "14.11.2026",
+    "3 000 000 zł",
+    "4 500 000 zł",
+    "600 000 zł",
+    "60 dni",
+    "01.12.2026",
+    "Bank Faktoringowy Przykład S.A."
+  ],
+  "znika": [
+    {
+      "napis": "FT/2026/09/0457",
+      "typ": "numer"
+    },
+    {
+      "napis": "Termoplast Wielkopolska Sp. j.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Termoplast Wielkopolska",
+      "typ": "firma"
+    },
+    {
+      "napis": "1110001188",
+      "typ": "nip"
+    },
+    {
+      "napis": "12345678901281",
+      "typ": "regon"
+    },
+    {
+      "napis": "Drewlinex Kalisz Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Grzegorz Nowicki",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Grzegorza Nowickiego",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Joanna Pawlak",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Joannie Pawlak",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Joanną Pawlak",
+      "typ": "osoba"
+    }
+  ],
+  "zostaje": [
+    "14.11.2026",
+    "3 000 000 zł",
+    "4 500 000 zł",
+    "600 000 zł",
+    "60 dni",
+    "01.12.2026",
+    "Bank Faktoringowy Przykład S.A."
+  ],
+  "trudne": []
+}

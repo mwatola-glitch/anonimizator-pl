@@ -1,0 +1,25 @@
+name: testy
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Narzędzia PDF
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: pytest
+        run: pip install pytest && python -m pytest -q tests
+      - name: Ocena bez modelu (każdy dokument przechodzi bramkę, zero wycieków i szkód)
+        run: |
+          python ocena.py tests/fikstury/dokumenty --bez-modelu | tee ocena.txt
+          grep -Eq 'PODSUMOWANIE \| ([0-9]+)/\1 OK \| wycieki 0 \| szkody 0 ' ocena.txt

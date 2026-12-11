@@ -1,0 +1,85 @@
+{
+  "zachowaj": [
+    "02.12.2026",
+    "4 000 000 zł",
+    "24 miesięcy",
+    "90%",
+    "0,35%",
+    "WIBOR 3M + 1,90 p.p.",
+    "0,2%",
+    "1 000 zł",
+    "150000000 zł",
+    "Bank Faktoringowy Przykład S.A."
+  ],
+  "znika": [
+    {
+      "napis": "FT/2026/02/0457",
+      "typ": "numer"
+    },
+    {
+      "napis": "Termoplast Wielkopolska Sp. j.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Termoplast Wielkopolska",
+      "typ": "firma"
+    },
+    {
+      "napis": "al. Jana Pawła II 45/12, 31-864 Kraków",
+      "typ": "adres"
+    },
+    {
+      "napis": "1110001113",
+      "typ": "nip"
+    },
+    {
+      "napis": "450 345 678",
+      "typ": "telefon"
+    },
+    {
+      "napis": "k.wrobel@termoplast-wielkopolska.example",
+      "typ": "email"
+    },
+    {
+      "napis": "Drewlinex Kalisz Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Transbałt S.A.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Hurtownia Spożywcza Grzybek i Wspólnicy Sp. k.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Grzegorzowi Nowickiemu",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Grzegorzem Nowickim",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Katarzyna Wróbel",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Katarzynie Wróbel",
+      "typ": "osoba"
+    }
+  ],
+  "zostaje": [
+    "02.12.2026",
+    "4 000 000 zł",
+    "24 miesięcy",
+    "90%",
+    "0,35%",
+    "WIBOR 3M + 1,90 p.p.",
+    "0,2%",
+    "1 000 zł",
+    "150000000 zł",
+    "Bank Faktoringowy Przykład S.A."
+  ],
+  "trudne": []
+}

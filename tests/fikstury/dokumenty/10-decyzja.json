@@ -1,0 +1,94 @@
+{
+  "zachowaj": [
+    "2 000 000 zł",
+    "12 miesięcy",
+    "0,50%",
+    "WIBOR 1M + 2,10 p.p.",
+    "60 dni",
+    "30 dni",
+    "05.12.2026",
+    "Faktoria Testowa S.A."
+  ],
+  "znika": [
+    {
+      "napis": "FT/2026/10/0457",
+      "typ": "numer"
+    },
+    {
+      "napis": "Grysbet Opole Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Grysbet Opole",
+      "typ": "firma"
+    },
+    {
+      "napis": "pl. Wolności 3 m. 5, 61-738 Poznań",
+      "typ": "adres"
+    },
+    {
+      "napis": "1110001194",
+      "typ": "nip"
+    },
+    {
+      "napis": "0000000019",
+      "typ": "krs"
+    },
+    {
+      "napis": "450 345 678",
+      "typ": "telefon"
+    },
+    {
+      "napis": "p.wrobel@grysbet-opole.example",
+      "typ": "email"
+    },
+    {
+      "napis": "95210112340",
+      "typ": "pesel"
+    },
+    {
+      "napis": "Hurtownia Spożywcza Grzybek i Wspólnicy Sp. k.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Velomar Logistics S.A.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Tomasza Kęsickiego",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Tomaszowi Kęsickiemu",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Piotr Wróbel",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Grysbetu",
+      "typ": "firma"
+    }
+  ],
+  "zostaje": [
+    "2 000 000 zł",
+    "12 miesięcy",
+    "0,50%",
+    "WIBOR 1M + 2,10 p.p.",
+    "60 dni",
+    "30 dni",
+    "05.12.2026",
+    "Faktoria Testowa S.A."
+  ],
+  "trudne": [
+    {
+      "napis": "Grysbetu",
+      "typ": "firma"
+    },
+    {
+      "napis": "Piotr Wróbel",
+      "typ": "osoba"
+    }
+  ]
+}

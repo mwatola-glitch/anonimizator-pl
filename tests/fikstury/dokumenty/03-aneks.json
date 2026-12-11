@@ -1,0 +1,92 @@
+{
+  "zachowaj": [
+    "14.11.2026",
+    "3 000 000 zł",
+    "4 500 000 zł",
+    "600 000 zł",
+    "60 dni",
+    "01.12.2026",
+    "Faktoria Testowa S.A."
+  ],
+  "znika": [
+    {
+      "napis": "FT/2026/03/0457",
+      "typ": "numer"
+    },
+    {
+      "napis": "Grysbet Opole Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Grysbet Opole",
+      "typ": "firma"
+    },
+    {
+      "napis": "1110001136",
+      "typ": "nip"
+    },
+    {
+      "napis": "12345678901228",
+      "typ": "regon"
+    },
+    {
+      "napis": "Transbałt S.A.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Piotr Wróbel",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Piotra Wróbla",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Michał Dąbrowski",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Michałem Dąbrowskim",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Michale Dąbrowskim",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Grysbetu",
+      "typ": "firma"
+    }
+  ],
+  "zostaje": [
+    "14.11.2026",
+    "3 000 000 zł",
+    "4 500 000 zł",
+    "600 000 zł",
+    "60 dni",
+    "01.12.2026",
+    "Faktoria Testowa S.A."
+  ],
+  "trudne": [
+    {
+      "napis": "Grysbetu",
+      "typ": "firma"
+    },
+    {
+      "napis": "Piotr Wróbel",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Piotra Wróbla",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Piotra Wróbla",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Michale Dąbrowskim",
+      "typ": "osoba"
+    }
+  ]
+}

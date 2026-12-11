@@ -1,0 +1,77 @@
+{
+  "zachowaj": [
+    "1 200 000 zł",
+    "850 000,00 PLN",
+    "150 000 000 zł",
+    "60 dni",
+    "45 dni",
+    "90 dni"
+  ],
+  "znika": [
+    {
+      "napis": "FT/2026/05/0457",
+      "typ": "numer"
+    },
+    {
+      "napis": "Velomar Logistics S.A.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Velomar Logistics",
+      "typ": "firma"
+    },
+    {
+      "napis": "1110001142",
+      "typ": "nip"
+    },
+    {
+      "napis": "PL61 1090 1014 0000 0712 1981 2874",
+      "typ": "rachunek"
+    },
+    {
+      "napis": "450 345 678",
+      "typ": "telefon"
+    },
+    {
+      "napis": "Zielony Kłos Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Termoplast Wielkopolska Sp. j.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Grysbet Opole Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "1110002259",
+      "typ": "nip"
+    },
+    {
+      "napis": "1110003365",
+      "typ": "nip"
+    },
+    {
+      "napis": "1110004471",
+      "typ": "nip"
+    },
+    {
+      "napis": "Joanna Pawlak",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Grzegorz Nowicki",
+      "typ": "osoba"
+    }
+  ],
+  "zostaje": [
+    "1 200 000 zł",
+    "850 000,00 PLN",
+    "150 000 000 zł",
+    "60 dni",
+    "45 dni",
+    "90 dni"
+  ],
+  "trudne": []
+}

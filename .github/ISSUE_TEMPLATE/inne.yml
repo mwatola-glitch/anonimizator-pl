@@ -1,0 +1,13 @@
+name: Inny problem albo pomysł
+description: Błąd działania, instalacja, propozycja zmiany.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Zgłoszenia są publiczne.** Nie wklejaj prawdziwych dokumentów, danych osób ani firm.
+  - type: textarea
+    id: opis
+    attributes:
+      label: Opis
+    validations:
+      required: true

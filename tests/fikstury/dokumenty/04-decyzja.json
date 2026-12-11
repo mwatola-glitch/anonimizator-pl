@@ -1,0 +1,86 @@
+{
+  "zachowaj": [
+    "2 000 000 zł",
+    "12 miesięcy",
+    "0,50%",
+    "WIBOR 1M + 2,10 p.p.",
+    "60 dni",
+    "30 dni",
+    "05.12.2026",
+    "Bank Faktoringowy Przykład S.A."
+  ],
+  "znika": [
+    {
+      "napis": "FT/2026/04/0457",
+      "typ": "numer"
+    },
+    {
+      "napis": "Zielony Kłos Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Zielony Kłos",
+      "typ": "firma"
+    },
+    {
+      "napis": "pl. Wolności 3 m. 5, 61-738 Poznań",
+      "typ": "adres"
+    },
+    {
+      "napis": "1110001136",
+      "typ": "nip"
+    },
+    {
+      "napis": "0000000019",
+      "typ": "krs"
+    },
+    {
+      "napis": "450 345 678",
+      "typ": "telefon"
+    },
+    {
+      "napis": "t.kesicki@zielony-klos.example",
+      "typ": "email"
+    },
+    {
+      "napis": "95210112340",
+      "typ": "pesel"
+    },
+    {
+      "napis": "Velomar Logistics S.A.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Drewlinex Kalisz Sp. z o.o.",
+      "typ": "firma"
+    },
+    {
+      "napis": "Dorocie Mróz",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Dorotę Mróz",
+      "typ": "osoba"
+    },
+    {
+      "napis": "Tomasz Kęsicki",
+      "typ": "osoba"
+    }
+  ],
+  "zostaje": [
+    "2 000 000 zł",
+    "12 miesięcy",
+    "0,50%",
+    "WIBOR 1M + 2,10 p.p.",
+    "60 dni",
+    "30 dni",
+    "05.12.2026",
+    "Bank Faktoringowy Przykład S.A."
+  ],
+  "trudne": [
+    {
+      "napis": "Dorocie Mróz",
+      "typ": "osoba"
+    }
+  ]
+}
