@@ -18,6 +18,7 @@ Wyniki pomiarów: `docs/pomiar-2026-12-10.md`.
 
 - Python 3.12 (na nim działają testy); kod używa tylko biblioteki standardowej, a testy potrzebują `pytest`;
 - `pdftotext` i `pdfinfo` z pakietu `poppler-utils`;
+- LibreOffice (`soffice`) jest opcjonalny; jest potrzebny tylko dla plików `.docx`, `.doc`, `.odt`, `.rtf`, `.xlsx`, `.xls` i `.ods`;
 - [Ollama](https://ollama.com) z modelem: `ollama pull qwen3.5:9b`.
 
 ## Uruchomienie
@@ -25,6 +26,8 @@ Wyniki pomiarów: `docs/pomiar-2026-12-10.md`.
 ```sh
 python3 anonimizuj.py umowa.pdf --wyjscie wynik --zachowaj "Faktoria Testowa S.A."
 ```
+
+Obsługiwane rozszerzenia: `.pdf`, `.txt`, `.docx`, `.doc`, `.odt`, `.rtf`, `.xlsx`, `.xls` i `.ods`.
 
 Opcje: `--model`, `--ollama`, `--naprawy`, `--zachowaj` (można podać wielokrotnie) i `--slad`. Model i adres można ustawić zmiennymi `ANONIMIZATOR_MODEL` oraz `ANONIMIZATOR_OLLAMA`.
 

@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Narzędzia PDF
-        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils libreoffice-writer libreoffice-calc
       - name: pytest
         run: pip install pytest && python -m pytest -q tests
       - name: Ocena bez modelu (każdy dokument przechodzi bramkę, zero wycieków i szkód)

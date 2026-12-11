@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 
 from anonimizator import anonimizuj
+from anonimizator.konwersja import _ARKUSZE, _TEKSTOWE, arkusze_csv, do_pdf
 from anonimizator.model import BladModelu, OllamaKlient, sprawdz_url
 from anonimizator.pdf import BrakWarstwyTekstowej, wczytaj, wczytaj_raw
 
@@ -60,8 +61,20 @@ def main(argv=None) -> int:
         print(str(exc), file=sys.stderr)
         return 2
     try:
-        pages = wczytaj(args.plik)
-        pages_raw = wczytaj_raw(args.plik) if Path(args.plik).suffix.lower() == ".pdf" else None
+        source = Path(args.plik)
+        suffix = source.suffix.lower()
+        if suffix in _TEKSTOWE:
+            with tempfile.TemporaryDirectory() as directory:
+                converted = do_pdf(source, directory)
+                pages = wczytaj(converted)
+                pages_raw = wczytaj_raw(converted)
+        elif suffix in _ARKUSZE:
+            with tempfile.TemporaryDirectory() as directory:
+                pages = arkusze_csv(source, directory)
+            pages_raw = None
+        else:
+            pages = wczytaj(source)
+            pages_raw = wczytaj_raw(source) if suffix == ".pdf" else None
     except BrakWarstwyTekstowej as exc:
         print(str(exc), file=sys.stderr)
         return 5
