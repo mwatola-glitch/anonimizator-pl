@@ -64,6 +64,8 @@ def _typ_modelu(item: dict) -> str:
 
 
 def _zgodny_z_typem(value: str, typ: str) -> bool:
+    if typ in {"osoba", "firma"}:
+        return any(char.isalpha() for char in value)
     if typ in ("identyfikator", "numer_umowy") or (typ == "kontakt" and "@" not in value):
         return any(char.isdigit() for char in value)
     if typ == "adres":
@@ -177,7 +179,11 @@ def anonimizuj(strony: list[str], zachowaj: list[str], klient_modelu, naprawy: i
             if new_protected != original_protected:
                 reasons.append("chronione, zakres został zmieniony")
             findings = _gate_model(output, zachowaj, klient_modelu, counters)
-            findings = [c for c in _deduplikuj(findings) if not bramka.jest_zamiennikiem(c["tekst"])]
+            findings = [
+                c for c in _deduplikuj(findings)
+                if not bramka.jest_zamiennikiem(c["tekst"])
+                and bramka.powody_znalezisk([c])
+            ]
             if not findings and not reasons:
                 gate_ok = True
                 break
