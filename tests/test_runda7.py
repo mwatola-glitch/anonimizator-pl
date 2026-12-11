@@ -16,8 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OFFICE = ROOT / "tests/fikstury/office"
 
 
-def _uruchom_cli(plik, wyjscie, tmp, atrapka, *, path=None, zachowaj=()):
+def _uruchom_cli(plik, wyjscie, tmp, atrapka, *, path=None, zachowaj=(), jezyk=None):
     env = os.environ.copy()
+    if jezyk is not None:
+        env["LANG"] = env["LC_ALL"] = jezyk
     env["ANONIMIZATOR_ATRAPA"] = str(atrapka)
     env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
     env["TMPDIR"] = str(tmp)
@@ -143,3 +145,17 @@ def test_drugi_poziom_podzialu_tez_ma_limit(monkeypatch):
         client.fragmenty("x" * 1000, [], "wykrycie")
 
     assert client.podzialy == 2
+
+
+def test_xlsx_ma_polski_format_kwot_niezaleznie_od_locale_wywolujacego(tmp_path):
+    # Pomiar 11.12.2026: LibreOffice formatuje kwoty według LANG; przy en_US kwota wychodzi jako
+    # "300,000.00 zł", której reguła kwot nie chroni (tak było w CI na GitHubie).
+    temp = tmp_path / "tymczasowe"
+    temp.mkdir()
+    output = tmp_path / "wynik"
+    result = _uruchom_cli(OFFICE / "lista.xlsx", output, temp, _atrapka(tmp_path), jezyk="en_US.UTF-8")
+
+    assert result.returncode == 0, result.stderr
+    text = (output / "strony.txt").read_text(encoding="utf-8")
+    assert "300\u00a0000,00 zł" in text and "500\u00a0000,00 zł" in text
+    assert "300,000.00" not in text
