@@ -56,6 +56,8 @@ _SPACED_HYPHEN_NAME = re.compile(
 )
 # _ROLES to zbiór form wyrazów; iteracja po napisie dawała pojedyncze litery (odbiór rundy 15).
 _ROLE_WORDS = set(_ROLES)
+_SPOJNIKI = {"lub", "oraz", "albo", "ale", "czy", "przez", "dla", "bez", "pod", "nad", "przy", "przed", "za"}
+_INSTYTUCJA = re.compile(r"(?i)^(?:Sąd|Sądu|Sądem|Sądzie|Sądowi|Urząd|Urzędu|Urzędem|Urzędzie|Urzędowi)$")
 
 
 @lru_cache(maxsize=1)
@@ -184,7 +186,9 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None) -> list[dict]:
     for match in _PAIR.finditer(tekst):
         first, middle = match.group(2), match.group(3)
         last = match.group(5)
-        if not _is_name_form(first):
+        # W tekście wersalikami spójnik bywa formą imienia („LUB” od Luba); nazwa sądu albo urzędu nie jest nazwiskiem
+        # (zestaw trudny 2 po rundzie 17: „LUB SĄD OKRĘGOWY”).
+        if not _is_name_form(first) or first.casefold() in _SPOJNIKI:
             continue
         if middle and not _is_name_form(middle):
             excluded = {item.casefold() for item in _TITLES} | _ROLE_WORDS
@@ -193,12 +197,13 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None) -> list[dict]:
                 and middle.casefold() not in _LEGAL | _STOP | excluded
                 and middle.casefold() not in keep
                 and not jest_terminem_umownym(middle)
+                and not _INSTYTUCJA.match(middle)
             ):
                 name = f"{first} {middle}"
                 if not any(name.casefold() == value or name.casefold() in value for value in keep):
                     candidates.append((match.start(2), match.end(3)))
             continue
-        if last.casefold() in _LEGAL or last.casefold() in _STOP or last.casefold() in keep:
+        if last.casefold() in _LEGAL or last.casefold() in _STOP or last.casefold() in keep or _INSTYTUCJA.match(last):
             continue
         name = match.group(1)
         if any(name.casefold() == value or name.casefold() in value for value in keep):
