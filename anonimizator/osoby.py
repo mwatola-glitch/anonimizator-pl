@@ -21,6 +21,16 @@ _TITLES = {"Prezes", "Prezesie", "Prezesa", "Dyrektor", "Dyrektorze", "Dyrektora
 _LEGAL = {item.casefold() for item in firmy.FORMY_PRAWNE}
 _STOP = {item.casefold() for item in firmy.STOP_FIRMY}
 _TOKEN_RE = re.compile(_TOKEN)
+_FIELD_LABEL = re.compile(
+    r"(?i)(?<!\w)(?:Nazwisko[ \t]*/[ \t]*Nazwa[ \t]+lub[ \t]+firma|"
+    r"Imię[ \t]+i[ \t]+nazwisko|Nazwisko[ \t]+i[ \t]+imię|Nazwisko|Imiona?|Imię)"
+    r"(?:[ \t]+\d+)?[ \t]*:?[ \t]*(?:-[ \t]*)?"
+)
+_FIELD_NEXT_LABEL = re.compile(
+    r"(?i)(?:Nazwisko[ \t]*/[ \t]*Nazwa[ \t]+lub[ \t]+firma|"
+    r"Imię[ \t]+i[ \t]+nazwisko|Nazwisko[ \t]+i[ \t]+imię|Nazwisko|Imiona?|Imię)"
+    r"(?:[ \t]+\d+)?[ \t]*:?"
+)
 
 
 @lru_cache(maxsize=1)
@@ -88,6 +98,32 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None) -> list[dict]:
             if any(name.casefold() == value or name.casefold() in value for value in keep):
                 continue
             candidates.append((match.end(), end))
+
+    for label in _FIELD_LABEL.finditer(tekst):
+        start = label.end()
+        next_label = _FIELD_NEXT_LABEL.search(tekst, start)
+        line_end = re.search(r"\r?\n", tekst[start:])
+        spaces = re.search(r" {2,}", tekst[start:])
+        limits = [
+            position for position in (
+                next_label.start() if next_label else None,
+                start + line_end.start() if line_end else None,
+                start + spaces.start() if spaces else None,
+            ) if position is not None
+        ]
+        end = min(limits) if limits else len(tekst)
+        while end > start and tekst[end - 1].isspace():
+            end -= 1
+        while start < end and tekst[start].isspace():
+            start += 1
+        value = tekst[start:end]
+        if value.startswith(("_", "*")) or sum(char.isalpha() for char in value) < 2:
+            continue
+        # Forma prawna jako osobny wyraz, nie podnapis: „TRZASKA” zawiera „as” (odbiór rundy 11).
+        if any(re.search(rf"(?<!\w){re.escape(form)}(?!\w)", value, re.IGNORECASE) for form in firmy.FORMY_PRAWNE):
+            continue
+        if not any(value.casefold() == keep_value or value.casefold() in keep_value for keep_value in keep):
+            candidates.append((start, end))
 
     result = []
     for start, end in _overlap_longest(candidates):

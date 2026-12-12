@@ -21,10 +21,18 @@ def _metryki(text: str, data: dict) -> tuple[int, int]:
 
 def _wycieki(text: str, data: dict) -> list[str]:
     leaks = []
+    excluded_person_words = {
+        "pan", "pana", "panu", "panem", "panie", "pani", "panią", "państwo", "państwa", "p."
+    }
     for item in data["znika"]:
         value, kind = item["napis"], item["typ"]
         if kind == "osoba":
-            leaked = any(re.search(rf"(?<!\w){re.escape(word)}(?!\w)", text) for word in value.split())
+            words = [
+                word for word in value.split()
+                if not re.fullmatch(r"[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]\.", word)
+                and word.casefold() not in excluded_person_words
+            ]
+            leaked = any(re.search(rf"(?<!\w){re.escape(word)}(?!\w)", text) for word in words)
         elif kind == "firma":
             short = nazwa_bez_formy_prawnej(value)
             leaked = value in text or short in text
