@@ -121,3 +121,18 @@ def test_z7_miara_osob_pomija_inicjaly_i_zwroty():
 
     assert _wycieki(text, data) == []
     assert _wycieki(text + " Grzegorz", data) == ["Grzegorz A. Wiśniowolski"]
+
+
+def test_odbior_nazwisko_zawierajace_litery_formy_prawnej():
+    # Odbiór rundy 11: forma prawna sprawdzana jako podnapis odrzucała nazwiska z „as”, „sa”, „ab”.
+    text = "2. Nazwisko: TRZASKA   Imiona: ANNA   Prokura samodzielna"
+    result = anonimizuj([text], [], AtrapaModelu(lambda *_: []))
+    assert result.bramka_ok
+    assert re.fullmatch(r"2\. Nazwisko: \[OSOBA \d+\]   Imiona: \[OSOBA \d+\]   Prokura samodzielna", result.strony[0])
+
+
+def test_odbior_telefon_stacjonarny_przed_przecinkiem():
+    # Odbiór rundy 11: zlecenie wykluczało każdy przecinek po numerze, a chodziło o przecinek dziesiętny.
+    result = anonimizuj(["kontakt: 22 960 40 33, e-mail w stopce"], [], AtrapaModelu(lambda *_: []))
+    assert result.bramka_ok
+    assert result.strony == ["kontakt: [TELEFON], e-mail w stopce"]
