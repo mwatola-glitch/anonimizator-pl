@@ -115,6 +115,12 @@ def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, 
                 if not _zgodny_z_typem(value, typ):
                     liczniki["niezgodne_z_typem"].add((value, typ))
                     continue
+                if re.match(
+                    r"(?i)^(?:Sąd(?:u|em|zie|owi)?\b|Krajow\w*\s+Rejestr\w*\b|[§$]\s*\d)",
+                    value,
+                ):
+                    liczniki["niezgodne_z_typem"].add((value, typ))
+                    continue
                 if kind in {"osoba", "firma"} and jest_terminem_umownym(value):
                     liczniki["terminy"].add((value, kind))
                     continue

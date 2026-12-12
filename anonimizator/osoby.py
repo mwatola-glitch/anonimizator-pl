@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 from . import firmy
-from .odmiana import rdzenie_osoby
+from .odmiana import FORMY_PRAWNE, jest_terminem_umownym, rdzenie_osoby, wzorzec_osoby
 
 _DATA = Path(__file__).resolve().parents[1] / "dane" / "imiona.txt"
 _PART = r"(?:[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+|[A-ZĄĆĘŁŃÓŚŹŻ]{2,})"
@@ -31,6 +31,20 @@ _FIELD_NEXT_LABEL = re.compile(
     r"Imię[ \t]+i[ \t]+nazwisko|Nazwisko[ \t]+i[ \t]+imię|Nazwisko|Imiona?|Imię)"
     r"(?:[ \t]+\d+)?[ \t]*:?"
 )
+_ROLES = {
+    form.casefold()
+    for role in (
+        ("wspólnik", "wspólnika", "wspólnikowi", "wspólnikiem"),
+        ("komplementariusz", "komplementariusza", "komplementariuszowi", "komplementariuszem"),
+        ("komandytariusz", "komandytariusza", "komandytariuszowi", "komandytariuszem"),
+        ("prokurent", "prokurenta", "prokurentowi", "prokurentem"),
+        ("pełnomocnik", "pełnomocnika", "pełnomocnikowi", "pełnomocnikiem"),
+        ("likwidator", "likwidatora", "likwidatorowi", "likwidatorem"),
+    )
+    for form in role
+}
+_ROLE_BEFORE_NAME = re.compile(rf"(?i)(?<!\w)({_TOKEN})[ \t]+({_TOKEN})(?!\w)")
+_LEGAL = {item.casefold() for item in FORMY_PRAWNE}
 
 
 @lru_cache(maxsize=1)
@@ -76,6 +90,21 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None) -> list[dict]:
         if any(name.casefold() == value or name.casefold() in value for value in keep):
             continue
         candidates.append((match.start(1), match.end(1)))
+
+    for match in _ROLE_BEFORE_NAME.finditer(tekst):
+        role, word = match.group(1), match.group(2)
+        if role.casefold() not in _ROLES:
+            continue
+        if (
+            jest_terminem_umownym(word)
+            or word.casefold() in _LEGAL
+            or _is_name_form(word)
+            or (word.isupper() and len(word) < 4)
+            or any(word.casefold() == value or word.casefold() in value for value in keep)
+            or wzorzec_osoby(word) is None
+        ):
+            continue
+        candidates.append((match.start(2), match.end(2)))
 
     for match in _HONORIFIC.finditer(tekst):
         cursor = match.end()
