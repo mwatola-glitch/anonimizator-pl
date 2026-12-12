@@ -94,7 +94,7 @@ def _telefony(tekst: str) -> list[Kandydat]:
     groups = r"(?:\d{3}[ -]?\d{3}[ -]?\d{3}|\d{2}[ -]?\d{3}[ -]?\d{2}[ -]?\d{2}|\d{9})"
     groups = rf"(?:0{groups}|{groups})"
     number_pattern = re.compile(rf"(?<!\d)({groups})(?!\d)")
-    labels = re.compile(r"(?i)\b(?:tel\.?|telefon\w*|kom\.?|komórka|fax)\b")
+    labels = re.compile(r"(?i)\b(?:tel\.?|telefon\w*|kom\.?|komórka|fax|kontakt\w*)\b")
     money = re.compile(chronione.KWOTA, re.IGNORECASE)
     for m in number_pattern.finditer(tekst):
         start, end = m.start(1), m.end(1)

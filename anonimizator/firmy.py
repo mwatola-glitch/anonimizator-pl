@@ -14,7 +14,7 @@ OGOLNE_FIRMY = {"Hurtownia", "Przedsiębiorstwo", "Zakład", "Zakłady", "Spół
 _letters = r"[A-ZĄĆĘŁŃÓŚŹŻ0-9][\wĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9]*(?:-[A-ZĄĆĘŁŃÓŚŹŻ0-9][\wĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9]*)*"
 _quotes = r'[„”"“]?'
 _word = rf'(?:\()?{_quotes}{_letters}{_quotes}(?:\))?'
-_first_word = rf'(?:\()?{_quotes}(?!\d+(?![\w-])){_letters}{_quotes}(?:\))?'
+_first_word = rf'(?:\()?{_quotes}(?!\d+(?![\w-]))(?:[A-ZĄĆĘŁŃÓŚŹŻ]\.|{_letters}){_quotes}(?:\))?'
 _forms = wzorzec_form_prawnych(" ")
 _forms_raw = wzorzec_form_prawnych(ODSTEP_RAW)
 _granica = r"[^\W_]"
@@ -193,8 +193,11 @@ def wzorce_rdzenia_i_wierszy(kandydat: dict) -> list[tuple[str, re.Pattern]]:
 
 def wzorce_zamian(kandydat: dict) -> list[tuple[str, re.Pattern]]:
     napis = kandydat["tekst"]
+    short = alias(napis)
     return [
-        (value, wzorzec_zamiany(value)) for value in dict.fromkeys((napis, alias(napis))) if value
+        (value, wzorzec_zamiany(value))
+        for value in dict.fromkeys((napis, alias(napis)))
+        if value and (sum(char.isalpha() for char in value) >= 3 or (value == napis and short != napis))
     ] + wzorce_rdzenia_i_wierszy(kandydat)
 
 

@@ -17,6 +17,7 @@ class Zamiana:
 
 
 TYPY = {"nip": "NIP", "pesel": "PESEL", "regon": "REGON", "krs": "KRS", "kw": "KW", "rachunek": "RACHUNEK", "telefon": "TELEFON", "email": "EMAIL", "adres": "ADRES", "numer": "NUMER"}
+TYPY_CYFROWE = {"nip", "pesel", "regon", "krs", "rachunek", "telefon"}
 
 
 def wzorzec_fragmentu(tekst: str) -> re.Pattern:
@@ -121,9 +122,9 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
         protected = chronione.zakresy_chronione(page)
         for pattern, token, typ, original, candidate_literal, source in variants:
             for match in pattern.finditer(page):
-                if typ == "telefon" and chronione.przecina(match.start(), match.end(), protected):
+                if typ in TYPY_CYFROWE and chronione.przecina(match.start(), match.end(), protected):
                     continue
-                if typ != "telefon" and any(start <= match.start() and match.end() <= end for start, end, _ in protected):
+                if typ not in TYPY_CYFROWE and any(start <= match.start() and match.end() <= end for start, end, _ in protected):
                     continue
                 match_source = source
                 if match.group() != original or (typ == "firma" and match.group() != candidate_literal):
