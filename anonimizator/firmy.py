@@ -136,12 +136,13 @@ def alias(napis: str) -> str:
 
 
 def wzorzec_zamiany(napis: str, flags: int = re.IGNORECASE) -> re.Pattern:
+    literal = r"(?:-(?: |\r?\n)?)".join(re.escape(part) for part in napis.split("-"))
     suffix = (
         r"(?:-(?: |\r?\n)?(?-i:[A-ZĄĆĘŁŃÓŚŹŻ])[\wĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9]*)?"
         if napis and napis[-1].isalnum()
         else ""
     )
-    return re.compile(rf"(?<!{_granica}){re.escape(napis)}{suffix}(?!{_granica})", flags)
+    return re.compile(rf"(?<!{_granica}){literal}{suffix}(?!{_granica})", flags)
 
 
 def wzorce_wierszy(napis: str) -> list[tuple[str, re.Pattern]]:

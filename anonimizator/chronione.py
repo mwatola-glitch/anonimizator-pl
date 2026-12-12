@@ -18,7 +18,8 @@ def zakresy_chronione(tekst: str, zachowaj: list[str] | None = None) -> list[tup
         r"(?<!\d)\d{1,2}\.\d{1,2}\.\d{4}(?:\s*r\.)?(?!\d)",
         r"(?<!\d)\d{4}-\d{2}-\d{2}(?:[ \t]+\d{2}:\d{2})?(?!\d)",
         r"(?<!\d)\d{2}-\d{2}-\d{4}(?!\d)",
-        r"(?<!\w)\d{1,2}\s+(?:stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia)\s+\d{4}\s*r\.(?!\w)",
+        r"(?<!\w)\d{1,2}\s+(?:stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia)\s+\d{4}(?:\s*r\.)?(?!\w)",
+        r"(?<!\d)\d{4}\s+(?:r\.|roku)(?!\w)",
     ]
     for wzorzec in wzorce:
         for match in re.finditer(wzorzec, tekst, re.IGNORECASE):
