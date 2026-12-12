@@ -119,7 +119,8 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None) -> list[dict]:
         value = tekst[start:end]
         if value.startswith(("_", "*")) or sum(char.isalpha() for char in value) < 2:
             continue
-        if any(form.casefold() in value.casefold() for form in firmy.FORMY_PRAWNE):
+        # Forma prawna jako osobny wyraz, nie podnapis: „TRZASKA” zawiera „as” (odbiór rundy 11).
+        if any(re.search(rf"(?<!\w){re.escape(form)}(?!\w)", value, re.IGNORECASE) for form in firmy.FORMY_PRAWNE):
             continue
         if not any(value.casefold() == keep_value or value.casefold() in keep_value for keep_value in keep):
             candidates.append((start, end))

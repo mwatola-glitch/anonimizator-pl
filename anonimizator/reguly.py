@@ -117,7 +117,7 @@ def _telefony(tekst: str) -> list[Kandydat]:
     )
     unlabelled = re.compile(
         rf"(?<![\d,.])(?:{area_codes.replace(' ', '|')})[ ]\d{{3}}[ ]\d{{2}}[ ]\d{{2}}"
-        r"(?!\d|,|\.\d| \d)"
+        r"(?!\d|[,.]\d| \d)"
     )
     out.extend(Kandydat(m.start(), m.end(), m.group(), "telefon") for m in unlabelled.finditer(tekst))
     return out
