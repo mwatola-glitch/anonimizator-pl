@@ -123,12 +123,36 @@ def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, 
                 ):
                     liczniki["niezgodne_z_typem"].add((value, typ))
                     continue
+                if kind == "numer" and (
+                    re.fullmatch(r"\d{1,2}:\d{2}(?::\d{2})?", value)
+                    or (
+                        re.search(r"(?<!\d)(?:19|20)\d{2}(?!\d)", value)
+                        and len(re.findall(r"\d+", value)) == 1
+                        and len(re.findall(r"[^\W\d_]+", value, re.UNICODE)) >= 2
+                    )
+                    or sum(
+                        word.islower()
+                        for word in re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", value, re.UNICODE)
+                    ) >= 2
+                ):
+                    liczniki["niezgodne_z_typem"].add((value, typ))
+                    continue
                 if not _zgodny_z_typem(value, typ):
                     liczniki["niezgodne_z_typem"].add((value, typ))
                     continue
                 if re.match(
                     r"(?i)^(?:Sąd(?:u|em|zie|owi)?\b|Krajow\w*\s+Rejestr\w*\b|[§$]\s*\d)",
                     value,
+                ):
+                    liczniki["niezgodne_z_typem"].add((value, typ))
+                    continue
+                if re.match(r"(?i)^Urz(?:ąd|ędu|ędem|ędzie|ędowi)\b", value):
+                    liczniki["niezgodne_z_typem"].add((value, typ))
+                    continue
+                if kind == "adres" and not (
+                    re.search(r"\d", value)
+                    or re.search(r"(?i)(?<!\w)(?:ul\.|al\.|pl\.|os\.|ulica\b|aleja\b)", value)
+                    or re.search(r"(?<!\d)\d{2}-\d{3}(?!\d)", value)
                 ):
                     liczniki["niezgodne_z_typem"].add((value, typ))
                     continue

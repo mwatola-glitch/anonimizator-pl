@@ -17,9 +17,10 @@ TERMINY_UMOWNE = {
     "Wykonawca", "Podwykonawca", "Kontrahent", "Najemca", "Wynajmujący",
     "Zleceniodawca", "Zleceniobiorca", "Pożyczkodawca", "Pożyczkobiorca",
     "Poręczyciel", "Leasingodawca", "Leasingobiorca", "Sprzedawca", "Kupujący",
-    "Nabywca", "Dostawca",
+    "Nabywca", "Dostawca", "Rada", "Nadzorcza", "Zgromadzenie", "Walne",
+    "Przewodniczący", "Wiceprzewodniczący", "Sekretarz",
 }
-SKROTY_INSTYTUCJI = {"ZUS", "US", "NBP", "KNF", "OWU", "OWUF"}
+SKROTY_INSTYTUCJI = {"ZUS", "US", "NBP", "KNF", "OWU", "OWUF", "BIK", "BIG", "KRD", "GUS", "UOKiK", "CEIDG"}
 ODSTEP_RAW = r"(?:[^\S\r\n\f\v]+|[^\S\r\n\f\v]*\r?\n[^\S\r\n\f\v]*)"
 
 

@@ -6,14 +6,14 @@ from tests.atrapa import AtrapaModelu
 
 
 def test_w1a_fragment_adresu_ma_granice_wyrazow():
-    text = "Lokal XY, budynek XYLON, XYZ"
+    text = "Lokal XY 5, budynek XY 51, XY 5A"
     result = anonimizuj(
         [text], [],
-        AtrapaModelu(lambda *_: [{"tekst": "XY", "typ": "adres"}]),
+        AtrapaModelu(lambda *_: [{"tekst": "XY 5", "typ": "adres"}]),
     )
 
     assert result.bramka_ok
-    assert result.strony == ["Lokal [ADRES], budynek XYLON, XYZ"]
+    assert result.strony == ["Lokal [ADRES], budynek XY 51, XY 5A"]
 
 
 def test_w1b_fragmentu_numeru_nie_zamienia_dat_na_innej_stronie():
