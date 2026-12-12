@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 import re
 
-from . import firmy
+from . import bramka, firmy
 from .odmiana import FORMY_PRAWNE, jest_terminem_umownym, rdzenie_osoby, wzorzec_osoby
 
 _DATA = Path(__file__).resolve().parents[1] / "dane" / "imiona.txt"
@@ -45,6 +45,11 @@ _ROLES = {
 }
 _ROLE_BEFORE_NAME = re.compile(rf"(?i)(?<!\w)({_TOKEN})[ \t]+({_TOKEN})(?!\w)")
 _LEGAL = {item.casefold() for item in FORMY_PRAWNE}
+_POLE_LABELS = {
+    "nip", "regon", "pesel", "krs", "adres", "data", "funkcja", "telefon",
+    "e-mail", "email", "podpis", "stanowisko", "nr", "numer", "firma",
+    "nazwa", "siedziba", "imię", "imiona", "nazwisko",
+}
 
 
 @lru_cache(maxsize=1)
@@ -146,7 +151,13 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None) -> list[dict]:
         while start < end and tekst[start].isspace():
             start += 1
         value = tekst[start:end]
-        if value.startswith(("_", "*")) or sum(char.isalpha() for char in value) < 2:
+        if (
+            not value
+            or not value[0].isalpha()
+            or bramka._TOKEN_ZAMIANY.search(value)
+            or value.casefold() in _POLE_LABELS
+            or sum(char.isalpha() for char in value) < 2
+        ):
             continue
         # Forma prawna jako osobny wyraz, nie podnapis: „TRZASKA” zawiera „as” (odbiór rundy 11).
         if any(re.search(rf"(?<!\w){re.escape(form)}(?!\w)", value, re.IGNORECASE) for form in firmy.FORMY_PRAWNE):

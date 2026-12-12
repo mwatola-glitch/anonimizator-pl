@@ -10,6 +10,11 @@ from .odmiana import jest_terminem_umownym
 from .zamiana import Zamiana, zamien_strony, wzorzec_fragmentu
 
 
+_CZASTKI_NAZWISK = {
+    "van", "von", "de", "der", "den", "da", "di", "du", "la", "le", "del", "della",
+}
+
+
 @dataclass(frozen=True)
 class Wynik:
     strony: list[str]
@@ -101,6 +106,12 @@ def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, 
                     liczniki["zmyslone"].add((value, typ))
                     continue
                 kind = _typ_modelu(item)
+                if kind == "osoba" and any(
+                    word[0].islower() and word.casefold() not in _CZASTKI_NAZWISK
+                    for word in re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", value, re.UNICODE)
+                ):
+                    liczniki["niezgodne_z_typem"].add((value, typ))
+                    continue
                 if sum(char.isalpha() or char.isdigit() for char in value) < 2 or (
                     kind in {"numer", "nip", "pesel", "regon", "krs", "kw", "rachunek", "telefon"}
                     and sum(char.isdigit() for char in value) < 3

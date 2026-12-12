@@ -74,7 +74,10 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
                     pattern = wzorzec_osoby(tekst)
                     words = re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", tekst, re.UNICODE)
                     patterns = [pattern] if pattern else []
-                    patterns.extend(single for word in words if (single := wzorzec_osoby(word)))
+                    patterns.extend(
+                        single for word in words
+                        if word[0].isupper() and (single := wzorzec_osoby(word))
+                    )
             else:
                 patterns = [pattern for _, pattern in firmy.wzorce_zamian(candidate)]
             for page in strony:
@@ -98,7 +101,11 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
                     variants.append((pattern, token, typ, tekst, tekst, candidate.get("zrodlo", zrodlo)))
                 words = re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", tekst, re.UNICODE)
                 for word in words:
-                    word_pattern = None if jest_terminem_umownym(word) else wzorzec_osoby(word)
+                    word_pattern = (
+                        wzorzec_osoby(word)
+                        if word[0].isupper() and not jest_terminem_umownym(word)
+                        else None
+                    )
                     if word_pattern:
                         variants.append((word_pattern, token, typ, word, tekst, candidate.get("zrodlo", zrodlo)))
         elif typ == "firma":
