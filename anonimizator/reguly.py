@@ -79,7 +79,9 @@ def _regon_iban_kandydaci(tekst: str) -> list[Kandydat]:
             out.append(Kandydat(m.start(), m.end(), raw, "rachunek"))
     for m in re.finditer(r"(?<!\d)\d{10}(?!\d)", tekst):
         label = re.search(r"(?i)\bKRS\b\s*$", tekst[max(0, m.start() - 15):m.start()])
-        if label or m.group().startswith("0000"):
+        # Numery KRS mają 10 cyfr z zerami na początku; od ok. 2022 r. zaczynają się od 0001 (pomiar 12.12.2026:
+        # 3 takie numery bez etykiety zostały w wynikach samych reguł). NIP nie zaczyna się od 000.
+        if label or m.group().startswith("000"):
             start = max(0, m.start() - 15) + label.start() if label else m.start()
             out.append(Kandydat(start, m.end(), tekst[start:m.end()], "krs"))
     ue = "AT BE BG CY CZ DE DK EE EL ES FI FR HR HU IE IT LT LU LV MT NL PT RO SE SI SK"
@@ -126,10 +128,12 @@ def _telefony(tekst: str) -> list[Kandydat]:
 def _adresy(tekst: str) -> list[Kandydat]:
     out = []
     miejscowosc = r"[A-ZŁŚŻŹĆŃÓĘĄ][\wŁŚŻŹĆŃÓĘĄłśżźćńóęą-]*(?:[ \t]+[A-ZŁŚŻŹĆŃÓĘĄ][\wŁŚŻŹĆŃÓĘĄłśżźćńóęą-]*)*"
-    zip_city = re.compile(rf"(?<!\d)\d{{2}}-\d{{3}}[ \t]+{miejscowosc}")
+    # Miękki łącznik (U+00AD) w kodzie pocztowym z tekstu PDF (pomiar 12.12.2026, odpis KRS).
+    zip_city = re.compile(rf"(?<!\d)\d{{2}}[-\u00ad]\d{{3}}[ \t]+{miejscowosc}")
     for m in zip_city.finditer(tekst):
         begin = m.start()
-        prefixes = list(re.finditer(r"(?i)\b(?:ul\.|al\.|pl\.|os\.|ulica|aleja)[ \t]+[^,;\n]+,[ \t]*$", tekst[:begin]))
+        # Układ odpisu KRS: „ul. Lipowa, nr 38, 61-807 Miasto” (numer domu po przecinku).
+        prefixes = list(re.finditer(r"(?i)\b(?:ul\.|al\.|pl\.|os\.|ulica|aleja)[ \t]+[^,;\n]+,(?:[ \t]*nr[ \t]+\d+[A-Za-z]?(?:/\d+[A-Za-z]?)?,)?[ \t]*$", tekst[:begin]))
         if prefixes:
             start = prefixes[-1].start()
             out.append(Kandydat(start, m.end(), tekst[start:m.end()], "adres"))
@@ -159,7 +163,8 @@ def _inne(tekst: str) -> list[Kandydat]:
         r"(?<![\w/-])([A-ZĄĆĘŁŃÓŚŹŻ0-9]+(?:[/-][A-ZĄĆĘŁŃÓŚŹŻ0-9]+){2,})(?![\w/-])", tekst
     ):
         groups = re.split(r"[/-]", m.group(1))
-        letters = [group for group in groups if re.fullmatch(r"[A-ZĄĆĘŁŃÓŚŹŻ]{1,5}", group)]
+        # Grupa literowa może mieć 1-2 cyfry po literach (np. „U1”, pomiar 12.12.2026).
+        letters = [group for group in groups if re.fullmatch(r"[A-ZĄĆĘŁŃÓŚŹŻ]{1,5}\d{0,2}", group)]
         digits = [group for group in groups if group.isdigit()]
         if letters and len(digits) >= 2 and sum(len(group) for group in digits) >= 6:
             out.append(Kandydat(m.start(1), m.end(1), m.group(1), "numer"))
