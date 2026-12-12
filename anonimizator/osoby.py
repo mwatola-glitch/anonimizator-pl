@@ -54,7 +54,8 @@ _TABLE_SEPARATOR = re.compile(r"\t|;| {2,}")
 _SPACED_HYPHEN_NAME = re.compile(
     rf"(?=(?<!\w)(({_TOKEN})(?: ({_TOKEN}))? ({_TOKEN}) - ({_TOKEN}))(?!\w))"
 )
-_ROLE_WORDS = {word for role in _ROLES for word in role}
+# _ROLES to zbiór form wyrazów; iteracja po napisie dawała pojedyncze litery (odbiór rundy 15).
+_ROLE_WORDS = set(_ROLES)
 
 
 @lru_cache(maxsize=1)
