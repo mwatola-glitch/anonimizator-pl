@@ -29,7 +29,7 @@ python3 anonimizuj.py umowa.pdf --wyjscie wynik --zachowaj "Faktoria Testowa S.A
 
 Obsługiwane rozszerzenia: `.pdf`, `.txt`, `.docx`, `.doc`, `.odt`, `.rtf`, `.xlsx`, `.xls` i `.ods`.
 
-Opcje: `--model`, `--ollama`, `--naprawy`, `--zachowaj` (można podać wielokrotnie) i `--slad`. Model i adres można ustawić zmiennymi `ANONIMIZATOR_MODEL` oraz `ANONIMIZATOR_OLLAMA`.
+Opcje: `--model`, `--ollama`, `--naprawy`, `--zachowaj` (można podać wielokrotnie), `--usun` (można podać wielokrotnie; podaj nazwy, które mają zniknąć zawsze, np. nazwę klienta znaną z formularza) i `--slad`. Model i adres można ustawić zmiennymi `ANONIMIZATOR_MODEL` oraz `ANONIMIZATOR_OLLAMA`.
 
 Sukces tworzy `strony.txt` i `raport.json` w katalogu wyjściowym. Raport nie zawiera usuniętych wartości. Plik śladu (`--slad`) zawiera oryginały zamian i jest zapisywany atomowo z prawami `0600`. Gdy bramka nie przejdzie, zapisany zostaje sam raport, bez `strony.txt`.
 

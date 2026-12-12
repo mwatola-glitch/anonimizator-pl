@@ -46,6 +46,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("plik")
     result.add_argument("--wyjscie", required=True)
     result.add_argument("--zachowaj", action="append", default=[])
+    result.add_argument("--usun", action="append", default=[])
     result.add_argument("--model", default=os.environ.get("ANONIMIZATOR_MODEL", "qwen3.5:9b"))
     result.add_argument("--ollama", default=os.environ.get("ANONIMIZATOR_OLLAMA", "http://127.0.0.1:11434"))
     result.add_argument("--naprawy", type=int, default=2)
@@ -87,7 +88,7 @@ def main(argv=None) -> int:
         print(f"Nie można przygotować klienta: {exc}", file=sys.stderr)
         return 2
     try:
-        result = anonimizuj(pages, args.zachowaj, model, naprawy=args.naprawy, strony_raw=pages_raw)
+        result = anonimizuj(pages, args.zachowaj, model, naprawy=args.naprawy, strony_raw=pages_raw, usun=args.usun)
     except BladModelu as exc:
         print(str(exc), file=sys.stderr)
         return 4

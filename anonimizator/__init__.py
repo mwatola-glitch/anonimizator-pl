@@ -6,7 +6,7 @@ import re
 
 from . import bramka, chronione, firmy, osoby, reguly
 from .model import ZAKLADKA
-from .odmiana import jest_terminem_umownym
+from .odmiana import jest_terminem_umownym, wzorzec_osoby
 from .zamiana import Zamiana, zamien_strony, wzorzec_fragmentu
 
 
@@ -207,7 +207,10 @@ def _gate_model(teksty: list[str], zachowaj: list[str], klient_modelu, liczniki:
     return _wszystkie_kandydaty(teksty, zachowaj, klient_modelu, "bramka", liczniki)
 
 
-def anonimizuj(strony: list[str], zachowaj: list[str], klient_modelu, naprawy: int = 2, strony_raw: list[str] | None = None) -> Wynik:
+def anonimizuj(
+    strony: list[str], zachowaj: list[str], klient_modelu, naprawy: int = 2,
+    strony_raw: list[str] | None = None, usun: list[str] | None = None,
+) -> Wynik:
     import time
     started = time.monotonic()
     counters = {"odrzucone_chronione": 0, "zmyslone": set(), "niezgodne_z_typem": set(), "terminy": set()}
@@ -222,13 +225,26 @@ def anonimizuj(strony: list[str], zachowaj: list[str], klient_modelu, naprawy: i
             for page_no, page in enumerate(strony_raw or [], 1)
             for candidate in firmy.wykryj(page, zachowaj, raw=True)
         ]
-        candidates = firmy_raw + _wszystkie_kandydaty(strony, zachowaj, klient_modelu, "wykrycie", counters)
+        explicit = []
+        for value in usun or []:
+            words = re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", value, re.UNICODE)
+            if not words:
+                continue
+            kind = "osoba" if osoby._is_name_form(words[0]) else "firma"
+            pattern = wzorzec_osoby(value) if kind == "osoba" else firmy.wzorzec_zamiany(value)
+            explicit.extend(
+                {"tekst": value, "typ": kind, "zrodlo": "usun", "strona": page_no}
+                for page_no, page in enumerate(strony, 1)
+                if pattern and pattern.search(page)
+            )
+        candidates = explicit + firmy_raw + _wszystkie_kandydaty(strony, zachowaj, klient_modelu, "wykrycie", counters)
         original_protected = [bramka.wartosci_chronione(page, zachowaj) for page in strony]
         candidates = _deduplikuj(candidates)
         for attempt in range(max(0, naprawy) + 1):
             output, replacements = _zastosuj(strony, candidates)
             reasons = bramka.powody_regul(output, zachowaj)
             reasons += bramka.powody_rdzeni(output, _osoby(candidates))
+            reasons += bramka.powody_usun(output, usun or [])
             reasons += bramka.powody_firm_raw(output, firmy_raw)
             reasons += bramka.powody_rozstrzelonych(output, candidates)
             new_protected = [bramka.wartosci_chronione(page, zachowaj) for page in output]
@@ -293,6 +309,7 @@ def anonimizuj(strony: list[str], zachowaj: list[str], klient_modelu, naprawy: i
         "odrzucone_terminy": len(counters["terminy"]),
         "podzialy": getattr(klient_modelu, "podzialy", 0),
         "naprawy": used_repairs,
+        "usuniete_z_listy": sum(1 for item in replacements if item.zrodlo == "usun"),
         "bramka": {"wynik": "ok" if gate_ok else "blad", "powody": list(dict.fromkeys(reasons))},
     }
     return Wynik(output, replacements, report, gate_ok)

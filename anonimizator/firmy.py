@@ -14,7 +14,8 @@ OGOLNE_FIRMY = {"Hurtownia", "Przedsiębiorstwo", "Zakład", "Zakłady", "Spół
 _letters = r"[A-ZĄĆĘŁŃÓŚŹŻ0-9][\wĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9]*(?:-[A-ZĄĆĘŁŃÓŚŹŻ0-9][\wĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9]*)*"
 _quotes = r'[„”"“]?'
 _word = rf'(?:\()?{_quotes}{_letters}{_quotes}(?:\))?'
-_first_word = rf'(?:\()?{_quotes}(?!\d+(?![\w-]))(?:[A-ZĄĆĘŁŃÓŚŹŻ]\.|{_letters}){_quotes}(?:\))?'
+_lower_mixed = r"[a-ząćęłńóśźż][\wĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9-]*[A-ZĄĆĘŁŃÓŚŹŻ][\wĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9-]*"
+_first_word = rf'(?:\()?{_quotes}(?!\d+(?![\w-]))(?:[A-ZĄĆĘŁŃÓŚŹŻ]\.|{_letters}|{_lower_mixed}){_quotes}(?:\))?'
 _forms = wzorzec_form_prawnych(" ")
 _forms_raw = wzorzec_form_prawnych(ODSTEP_RAW)
 _granica = r"[^\W_]"
@@ -128,6 +129,60 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None, *, raw: bool = False) 
             if words and osoby._is_name_form(words[0]):
                 continue
             result.append({"tekst": match.group(), "typ": "firma", "zrodlo": "firmy"})
+        result.extend(_marki_przed_osoba(tekst, zachowaj))
+    return result
+
+
+def _marki_przed_osoba(tekst: str, zachowaj: list[str] | None = None) -> list[dict]:
+    from . import osoby
+
+    excluded = (
+        {word.casefold() for word in STOP_FIRMY}
+        | {word.casefold() for word in osoby._ROLES}
+        | {word.casefold() for word in osoby._TITLES}
+        | {"pan", "pana", "pani", "panią", "panem", "panu", "panie", "państwa", "p."}
+    )
+    prefix_pattern = re.compile(
+        r'\s*(?:(?:\d+[.)]?|[-*•])\s*)?('
+        r'[„”"“]?[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]+(?:-[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]+)*[„”"“]?'
+        r'(?:[ \t]+[„”"“]?[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]+(?:-[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]+)*[„”"“]?){0,3})[ \t]*$'
+    )
+    result = []
+    kept = [value.casefold() for value in (zachowaj or [])]
+    people = osoby.wykryj(tekst, zachowaj)
+    person_spans = [
+        (match.start(), match.end())
+        for person in people
+        for match in re.finditer(re.escape(person["tekst"]), tekst, re.IGNORECASE)
+    ]
+    for person in people:
+        if len(re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", person["tekst"], re.UNICODE)) < 2:
+            continue
+        name_pattern = re.compile(re.escape(person["tekst"]), re.IGNORECASE)
+        for match in name_pattern.finditer(tekst):
+            line_start = tekst.rfind("\n", 0, match.start()) + 1
+            prefix = tekst[line_start:match.start()]
+            parsed = prefix_pattern.fullmatch(prefix)
+            if not parsed:
+                continue
+            brand_start = line_start + parsed.start(1)
+            brand_end = line_start + parsed.end(1)
+            if any(start < brand_end and end > brand_start for start, end in person_spans):
+                continue
+            brand = parsed.group(1).strip()
+            words = re.findall(r"[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]+(?:-[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]+)*", brand)
+            quoted = any(char in brand for char in '„”"“')
+            if not 1 <= len(words) <= 4 or not (quoted or any(word[0].isupper() for word in words)):
+                continue
+            if any(
+                word.casefold() in excluded or jest_terminem_umownym(word)
+                or re.search(r"(?i)(?:ł|ła|ło|li|ły|uje|ują|je)$", word)
+                for word in words
+            ):
+                continue
+            if any(value == brand.casefold() or brand.casefold() in value for value in kept):
+                continue
+            result.append({"tekst": brand, "typ": "firma", "zrodlo": "firmy"})
     return result
 
 
