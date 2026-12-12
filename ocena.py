@@ -31,6 +31,7 @@ def _wycieki(text: str, data: dict) -> list[str]:
                 word for word in value.split()
                 if not re.fullmatch(r"[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]\.", word)
                 and word.casefold() not in excluded_person_words
+                and any(char.isalpha() for char in word)
             ]
             leaked = any(re.search(rf"(?<!\w){re.escape(word)}(?!\w)", text) for word in words)
         elif kind == "firma":
