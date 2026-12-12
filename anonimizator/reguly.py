@@ -111,6 +111,15 @@ def _telefony(tekst: str) -> list[Kandydat]:
         elif not has_label and not number_label:
             continue
         out.append(Kandydat(start, end, tekst[start:end], "telefon"))
+    area_codes = (
+        "12 13 14 15 16 17 18 22 23 24 25 29 32 33 34 41 42 43 44 46 48 52 54 55 56 "
+        "58 59 61 62 63 65 67 68 71 74 75 76 77 81 82 83 84 85 86 87 89 91 94 95"
+    )
+    unlabelled = re.compile(
+        rf"(?<![\d,.])(?:{area_codes.replace(' ', '|')})[ ]\d{{3}}[ ]\d{{2}}[ ]\d{{2}}"
+        r"(?!\d|,|\.\d| \d)"
+    )
+    out.extend(Kandydat(m.start(), m.end(), m.group(), "telefon") for m in unlabelled.finditer(tekst))
     return out
 
 
@@ -126,6 +135,14 @@ def _adresy(tekst: str) -> list[Kandydat]:
             out.append(Kandydat(start, m.end(), tekst[start:m.end()], "adres"))
         else:
             out.append(Kandydat(m.start(), m.end(), m.group(), "adres"))
+    street_word = r"(?:\d+|[A-ZŁŚŻŹĆŃÓĘĄ][\wŁŚŻŹĆŃÓĘĄłśżźćńóęą-]*)"
+    no_zip = re.compile(
+        rf"(?<!\w)(?i:ul\.|al\.|pl\.|os\.|ulica|aleja)[ \t]+"
+        rf"{street_word}(?:[ \t]+{street_word}){{0,3}}"
+        r"[ \t]+\d+[A-Za-z]?(?:/\d+[A-Za-z]?)?"
+        r"(?:[ \t]+(?:lok\.|m\.|lokal)[ \t]+\d+[A-Za-z]?)?(?!\w)"
+    )
+    out.extend(Kandydat(m.start(), m.end(), m.group(), "adres") for m in no_zip.finditer(tekst))
     return out
 
 
@@ -138,6 +155,19 @@ def _inne(tekst: str) -> list[Kandydat]:
         token = m.group(1)
         if re.search(r"\d", token) and re.search(r"[/\-A-Z]", token, re.IGNORECASE):
             out.append(Kandydat(m.start(1), m.end(1), token, "numer"))
+    for m in re.finditer(
+        r"(?<![\w/-])([A-ZĄĆĘŁŃÓŚŹŻ0-9]+(?:[/-][A-ZĄĆĘŁŃÓŚŹŻ0-9]+){2,})(?![\w/-])", tekst
+    ):
+        groups = re.split(r"[/-]", m.group(1))
+        letters = [group for group in groups if re.fullmatch(r"[A-ZĄĆĘŁŃÓŚŹŻ]{1,5}", group)]
+        digits = [group for group in groups if group.isdigit()]
+        if letters and len(digits) >= 2 and sum(len(group) for group in digits) >= 6:
+            out.append(Kandydat(m.start(1), m.end(1), m.group(1), "numer"))
+    for m in re.finditer(
+        r"(?<!\w)[IVXLCDM]{1,6}[ \t]+[A-Z][A-Za-z]{0,3}[ \t]+\d{1,6}/\d{2,4}(?!\w)",
+        tekst,
+    ):
+        out.append(Kandydat(m.start(), m.end(), m.group(), "numer"))
     return out
 
 

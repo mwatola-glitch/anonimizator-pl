@@ -40,6 +40,11 @@ _bank_pattern = re.compile(
     r"([A-ZĄĆĘŁŃÓŚŹŻ][\wĄĆĘŁŃÓŚŹŻąćęłńóśźż-]*"
     r"(?:[ \t]+[A-ZĄĆĘŁŃÓŚŹŻ][\wĄĆĘŁŃÓŚŹŻąćęłńóśźż-]*)?)(?!\w)"
 )
+_family_foundation_pattern = re.compile(
+    r"(?<!\w)(?i:Fundacj(?:a|i|ę|ą)[ \t]+Rodzinn(?:a|ej|ą))[ \t]+"
+    r"([A-ZĄĆĘŁŃÓŚŹŻ][\wĄĆĘŁŃÓŚŹŻąćęłńóśźż-]*"
+    r"(?:[ \t]+[A-ZĄĆĘŁŃÓŚŹŻ][\wĄĆĘŁŃÓŚŹŻąćęłńóśźż-]*){0,2})(?!\w)"
+)
 _rozstrzelony = re.compile(r"(?<!\S)(?:\S{1,2} ){5,}\S{1,2}(?!\S)")
 _niewyrozniajace = {item.casefold() for item in OGOLNE_FIRMY | STOP_FIRMY}
 _niewyrozniajace.update(word.strip(".").casefold() for form in FORMY_PRAWNE for word in form.split())
@@ -115,6 +120,14 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None, *, raw: bool = False) 
     for match in (() if raw else _bank_pattern.finditer(tekst)):
         value = match.group()
         result.append({"tekst": value, "typ": "firma", "zrodlo": "firmy"})
+    if not raw:
+        from . import osoby
+
+        for match in _family_foundation_pattern.finditer(tekst):
+            words = match.group(1).split()
+            if words and osoby._is_name_form(words[0]):
+                continue
+            result.append({"tekst": match.group(), "typ": "firma", "zrodlo": "firmy"})
     return result
 
 
