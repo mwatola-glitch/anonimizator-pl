@@ -50,6 +50,11 @@ _POLE_LABELS = {
     "e-mail", "email", "podpis", "stanowisko", "nr", "numer", "firma",
     "nazwa", "siedziba", "imię", "imiona", "nazwisko",
 }
+_TABLE_SEPARATOR = re.compile(r"\t|;| {2,}")
+_SPACED_HYPHEN_NAME = re.compile(
+    rf"(?=(?<!\w)(({_TOKEN})(?: ({_TOKEN}))? ({_TOKEN}) - ({_TOKEN}))(?!\w))"
+)
+_ROLE_WORDS = {word for role in _ROLES for word in role}
 
 
 @lru_cache(maxsize=1)
@@ -58,9 +63,64 @@ def _roots() -> set[str]:
     return {root.casefold() for name in names for root in rdzenie_osoby(name)}
 
 
+@lru_cache(maxsize=1)
+def _listed_names() -> set[str]:
+    return {name.casefold() for name in _DATA.read_text(encoding="utf-8").splitlines()}
+
+
 def _is_name_form(word: str) -> bool:
     parts = word.split("-")
-    return len(parts) == 1 and any(root.casefold() in _roots() for root in rdzenie_osoby(word))
+    if len(parts) != 1:
+        return False
+    if any(root.casefold() in _roots() for root in rdzenie_osoby(word)):
+        return True
+    endings = (("owi", ""), ("em", ""), ("a", ""), ("ce", "ka"), ("dze", "ga"), ("sze", "cha"))
+    for ending, replacement in endings:
+        if word.casefold().endswith(ending):
+            base = word[:-len(ending)] + replacement
+            if base.casefold() in _listed_names():
+                return True
+    return False
+
+
+def _capitalized(word: str) -> bool:
+    if "-" in word:
+        parts = word.split("-")
+        return all(_capitalized(part) for part in parts) and len({part.isupper() for part in parts}) == 1
+    return bool(word) and word[0].isupper() and (word.isupper() or word[1:].islower())
+
+
+def _table_people(tekst: str) -> list[tuple[int, int]]:
+    candidates = []
+    for row_match in re.finditer(r"[^\r\n]+", tekst):
+        row = row_match.group()
+        separators = list(_TABLE_SEPARATOR.finditer(row))
+        cells = []
+        start = 0
+        for separator in separators:
+            cells.append((start, separator.start(), row[start:separator.start()]))
+            start = separator.end()
+        cells.append((start, len(row), row[start:]))
+        for index, (cell_start, _cell_end, value) in enumerate(cells[:-1]):
+            surname = value.strip()
+            if (
+                not surname or not _capitalized(surname) or not re.fullmatch(_TOKEN, surname)
+                or surname.casefold() in _LEGAL or jest_terminem_umownym(surname)
+                or _is_name_form(surname)
+            ):
+                continue
+            next_start, _next_end, next_value = cells[index + 1]
+            names = next_value.strip().split()
+            if not 1 <= len(names) <= 2 or not all(_is_name_form(name) for name in names):
+                continue
+            surname_offset = len(value) - len(value.lstrip())
+            name_offset = len(next_value) - len(next_value.lstrip())
+            row_start = row_match.start()
+            candidates.extend((
+                (row_start + cell_start + surname_offset, row_start + cell_start + surname_offset + len(surname)),
+                (row_start + next_start + name_offset, row_start + next_start + name_offset + len(next_value.strip())),
+            ))
+    return candidates
 
 
 def _overlap_longest(candidates: list[tuple[int, int]]) -> list[tuple[int, int]]:
@@ -82,6 +142,8 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None) -> list[dict]:
     keep = [value.casefold() for value in (zachowaj or [])]
     candidates: list[tuple[int, int]] = []
 
+    candidates.extend(_table_people(tekst))
+
     for match in _PAIR.finditer(tekst):
         first, middle = match.group(2), match.group(3)
         last = match.group(5)
@@ -95,6 +157,29 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None) -> list[dict]:
         if any(name.casefold() == value or name.casefold() in value for value in keep):
             continue
         candidates.append((match.start(1), match.end(1)))
+
+    for match in _SPACED_HYPHEN_NAME.finditer(tekst):
+        first, middle, surname, second = match.group(2), match.group(3), match.group(4), match.group(5)
+        if not _is_name_form(first) or (middle and not _is_name_form(middle)):
+            continue
+        if (
+            not _capitalized(surname) or not _capitalized(second)
+            or surname.isupper() != second.isupper()
+        ):
+            continue
+        excluded = {item.casefold() for item in _TITLES} | {item.casefold() for item in _ROLE_WORDS}
+        if (second.casefold() in excluded or jest_terminem_umownym(second)
+                or second.casefold() in _LEGAL or second.casefold() in keep):
+            continue
+        full_name = match.group(1)
+        if any(full_name.casefold() == value or full_name.casefold() in value for value in keep):
+            continue
+        candidates.append((match.start(1), match.end(1)))
+
+    candidates = [
+        (start, end) for start, end in candidates
+        if not jest_terminem_umownym(tekst[start:end])
+    ]
 
     for match in _ROLE_BEFORE_NAME.finditer(tekst):
         role, word = match.group(1), match.group(2)

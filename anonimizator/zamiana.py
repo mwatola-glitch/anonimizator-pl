@@ -69,7 +69,7 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
             offsets = []
             base = 0
             if typ == "osoba":
-                if re.search(r"(?<!\w)[A-ZĄĆĘŁŃÓŚŹŻ]\. ", tekst):
+                if " - " in tekst or re.search(r"(?<!\w)[A-ZĄĆĘŁŃÓŚŹŻ]\. ", tekst):
                     patterns = [wzorzec_fragmentu(tekst)]
                 else:
                     pattern = wzorzec_osoby(tekst)
@@ -94,7 +94,7 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
         tekst, typ = candidate["tekst"], candidate["typ"]
         token = rejestr.token(tekst, typ)
         if typ == "osoba":
-            if re.search(r"(?<!\w)[A-ZĄĆĘŁŃÓŚŹŻ]\. ", tekst):
+            if " - " in tekst or re.search(r"(?<!\w)[A-ZĄĆĘŁŃÓŚŹŻ]\. ", tekst):
                 variants.append((wzorzec_fragmentu(tekst), token, typ, tekst, tekst, candidate.get("zrodlo", zrodlo)))
             else:
                 pattern = wzorzec_osoby(tekst)
