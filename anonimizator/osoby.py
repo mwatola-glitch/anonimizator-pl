@@ -93,7 +93,12 @@ def _capitalized(word: str) -> bool:
 
 def _table_people(tekst: str) -> list[tuple[int, int]]:
     candidates = []
+    header = None
+    last_end = 0
     for row_match in re.finditer(r"[^\r\n]+", tekst):
+        if re.search(r"\r?\n[ \t]*\r?\n", tekst[last_end:row_match.start()]):
+            header = None
+        last_end = row_match.end()
         row = row_match.group()
         separators = list(_TABLE_SEPARATOR.finditer(row))
         cells = []
@@ -102,6 +107,37 @@ def _table_people(tekst: str) -> list[tuple[int, int]]:
             cells.append((start, separator.start(), row[start:separator.start()]))
             start = separator.end()
         cells.append((start, len(row), row[start:]))
+        split_signature = tuple(
+            "tab" if separator.group() == "\t"
+            else "semicolon" if separator.group() == ";"
+            else "spaces"
+            for separator in separators
+        )
+        normalized = [value.strip().casefold() for _, _, value in cells]
+        if "nazwisko" in normalized and any(value in {"imię", "imiona"} for value in normalized):
+            header = (len(cells), normalized.index("nazwisko"), next(
+                index for index, value in enumerate(normalized) if value in {"imię", "imiona"}
+            ), split_signature)
+            continue
+        if not row.strip():
+            header = None
+            continue
+        if header is not None:
+            cell_count, surname_index, name_index, header_split = header
+            if len(cells) == cell_count and split_signature == header_split:
+                for index in (surname_index, name_index):
+                    cell_start, cell_end, value = cells[index]
+                    stripped = value.strip()
+                    if (
+                        sum(char.isalpha() for char in stripped) >= 2
+                        and not bramka._TOKEN_ZAMIANY.search(stripped)
+                        and not re.fullmatch(r"\*+", stripped)
+                    ):
+                        offset = len(value) - len(value.lstrip())
+                        candidates.append((row_match.start() + cell_start + offset,
+                                           row_match.start() + cell_start + offset + len(stripped)))
+                continue
+            header = None
         for index, (cell_start, _cell_end, value) in enumerate(cells[:-1]):
             surname = value.strip()
             if (
@@ -151,6 +187,16 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None) -> list[dict]:
         if not _is_name_form(first):
             continue
         if middle and not _is_name_form(middle):
+            excluded = {item.casefold() for item in _TITLES} | _ROLE_WORDS
+            if (
+                _capitalized(middle)
+                and middle.casefold() not in _LEGAL | _STOP | excluded
+                and middle.casefold() not in keep
+                and not jest_terminem_umownym(middle)
+            ):
+                name = f"{first} {middle}"
+                if not any(name.casefold() == value or name.casefold() in value for value in keep):
+                    candidates.append((match.start(2), match.end(3)))
             continue
         if last.casefold() in _LEGAL or last.casefold() in _STOP or last.casefold() in keep:
             continue

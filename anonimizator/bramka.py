@@ -67,6 +67,26 @@ def powody_rozstrzelonych(teksty: list[str], kandydaci: list[dict]) -> list[str]
     return reasons
 
 
+def powody_usun(teksty: list[str], wartosci: list[str]) -> list[str]:
+    from . import osoby
+
+    reasons = []
+    patterns = []
+    for value in wartosci:
+        if not value:
+            continue
+        patterns.append(re.compile(re.escape(value), re.IGNORECASE))
+        first = re.match(r"[^\W\d_]+(?:-[^\W\d_]+)*", value, re.UNICODE)
+        if not first or not osoby._is_name_form(first.group()):
+            alias = firmy.alias(value)
+            if sum(char.isalpha() for char in alias) >= 3:
+                patterns.append(firmy.wzorzec_zamiany(alias, flags=re.IGNORECASE))
+    for page_no, tekst in enumerate(teksty, 1):
+        if any(pattern.search(tekst) for pattern in patterns):
+            reasons.append(f"usun, strona {page_no}")
+    return reasons
+
+
 def powody_znalezisk(znaleziska: list[dict]) -> list[str]:
     form_words = {
         word.replace(".", "").casefold()
