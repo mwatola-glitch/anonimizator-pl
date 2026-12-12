@@ -57,7 +57,8 @@ python3 ocena.py tests/fikstury/dokumenty --model qwen3.5:9b
 
 - Brak OCR: skan bez warstwy tekstu kończy się kodem 5.
 - Narzędzie nie anonimizuje elementów graficznych ani metadanych PDF.
-- Znane luki warstwy bez modelu: inicjał z nazwiskiem („J. Nowak”), telefon bez etykiety, telefony zagraniczne, firma bez formy prawnej. Model domyka je w zmierzonych przypadkach, ale nie ma na to gwarancji.
+- Znane luki (pomiar 12.12.2026, `docs/pomiar-2026-12-10.md`): nazwa firmy bez formy prawnej (np. w tytule arkusza), imię spoza listy PESEL (rzadkie i zagraniczne imiona), samo nazwisko bez imienia, słowa roli ani zwrotu, telefon komórkowy bez etykiety, adresy i numery rejestrów zagranicznych. Te przypadki domyka tylko model, a w pomiarze nie zawsze mu się to udało.
+- Szybkość zależy od karty graficznej: na 16 GB pamięci dokument zajmuje zwykle od kilkunastu sekund do kilkunastu minut; gdy pamięć karty zajmują inne programy, Ollama przenosi część modelu na procesor i jeden dokument trwał w pomiarze 3,7 h.
 - Wynik przed wysłaniem warto przejrzeć: bramka zmniejsza ryzyko wycieku, ale go nie wyklucza.
 
 ## Jak pomóc
