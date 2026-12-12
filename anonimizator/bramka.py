@@ -8,6 +8,7 @@ from .odmiana import FORMY_PRAWNE, jest_terminem_umownym, wzorce_rdzeni_osoby
 _TOKEN_ZAMIANY = re.compile(
     r"\[(?:OSOBA \d+|FIRMA \d+|NIP|PESEL|REGON|KRS|KW|RACHUNEK|TELEFON|EMAIL|ADRES|NUMER)\]"
 )
+_TYPY_CYFROWE = {"nip", "pesel", "regon", "krs", "rachunek", "telefon"}
 
 
 def zakresy_chronione(tekst: str, zachowaj: list[str] | None = None):
@@ -23,9 +24,9 @@ def powody_regul(teksty: list[str], zachowaj: list[str]) -> list[str]:
     for page_no, tekst in enumerate(teksty, 1):
         protected = chronione.zakresy_chronione(tekst, zachowaj)
         for item in reguly.wykryj(tekst):
-            if item.typ == "telefon" and chronione.przecina(item.start, item.koniec, protected):
+            if item.typ in _TYPY_CYFROWE and chronione.przecina(item.start, item.koniec, protected):
                 continue
-            if item.typ != "telefon" and any(start <= item.start and item.koniec <= end for start, end, _ in protected):
+            if item.typ not in _TYPY_CYFROWE and any(start <= item.start and item.koniec <= end for start, end, _ in protected):
                 continue
             powody.append(f"regula {item.typ.upper()}, strona {page_no}")
     return powody

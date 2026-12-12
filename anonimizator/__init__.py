@@ -90,9 +90,9 @@ def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, 
         for item in reguly.wykryj(tekst):
             if any(item.start < end and item.koniec > start for start, end in preserved):
                 liczniki["odrzucone_chronione"] += 1
-            elif item.typ == "telefon" and chronione.przecina(item.start, item.koniec, protected):
+            elif item.typ in {"nip", "pesel", "regon", "krs", "rachunek", "telefon"} and chronione.przecina(item.start, item.koniec, protected):
                 continue
-            elif item.typ != "telefon" and any(start <= item.start and item.koniec <= end for start, end, _ in protected):
+            elif item.typ not in {"nip", "pesel", "regon", "krs", "rachunek", "telefon"} and any(start <= item.start and item.koniec <= end for start, end, _ in protected):
                 continue
             else:
                 out.append({"tekst": item.tekst, "typ": item.typ, "zrodlo": "regula", "strona": page_no})
