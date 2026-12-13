@@ -35,3 +35,14 @@ def test_kontrola_prawdziwy_adres_z_naprawy_nadal_zamieniany():
     result = anonimizuj([text], [], _model_jednorazowy("[OSOBA 1], ul. Lipowa 7", "adres"))
     assert result.bramka_ok
     assert "Lipowa" not in result.strony[0]
+
+
+def test_instytucja_jako_termin_umowny_nie_jest_firma():
+    text = "Instytucja wypłaca środki. Klient zwraca je Instytucji, a spór z Instytucją rozstrzyga sąd."
+
+    def wybierz(chunk, _keep, przejscie):
+        return [{"tekst": "Instytucji", "typ": "firma"}] if "Instytucji" in chunk else []
+
+    result = anonimizuj([text], [], AtrapaModelu(wybierz))
+    assert result.bramka_ok
+    assert result.strony == [text]
