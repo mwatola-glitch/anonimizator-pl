@@ -114,3 +114,12 @@ def test_biura_informacji_gospodarczej_zostaja_bez_zatrzymania_bramki(text):
     result = _run([text])
     assert result.bramka_ok
     assert result.strony == [text]
+
+
+
+def test_bramka_firm_nie_zatrzymuje_na_wystapieniu_malymi_literami():
+    from anonimizator import bramka
+
+    kandydaci = [{"tekst": "PODSTAWA ZOBOWIĄZANIA GRYSBET S.A."}]
+    assert bramka.powody_firm_raw(["Limit wyznaczony na podstawie danych."], kandydaci) == []
+    assert bramka.powody_firm_raw(["Limit wyznaczony na Podstawie danych."], kandydaci) == ["firma -raw, strona 1"]
