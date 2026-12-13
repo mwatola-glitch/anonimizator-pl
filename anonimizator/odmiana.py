@@ -19,6 +19,8 @@ TERMINY_UMOWNE = {
     "Poręczyciel", "Leasingodawca", "Leasingobiorca", "Sprzedawca", "Kupujący",
     "Nabywca", "Dostawca", "Rada", "Nadzorcza", "Zgromadzenie", "Walne",
     "Przewodniczący", "Wiceprzewodniczący", "Sekretarz",
+    # Termin zdefiniowany w umowach: pomiar 13.12.2026, „Instytucja” w formach 15 razy jako firma w 5 z 40 dokumentów.
+    "Instytucja",
 }
 SKROTY_INSTYTUCJI = {"ZUS", "US", "NBP", "KNF", "OWU", "OWUF", "BIK", "BIG", "KRD", "GUS", "UOKiK", "CEIDG"}
 ODSTEP_RAW = r"(?:[^\S\r\n\f\v]+|[^\S\r\n\f\v]*\r?\n[^\S\r\n\f\v]*)"
