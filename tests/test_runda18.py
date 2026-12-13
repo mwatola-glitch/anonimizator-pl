@@ -130,3 +130,11 @@ def test_instytucja_z_ukladu_strony_nie_zatrzymuje_bramki():
     result = anonimizuj([text], [], AtrapaModelu(lambda *_: []), naprawy=0, strony_raw=[text])
     assert result.bramka_ok, result.raport["bramka"]
     assert result.strony == [text]
+
+
+def test_adres_email_zlamany_po_malpie_nie_odrzuca_osoby():
+    text = "Z poważaniem\nJan Zieliński\ne-mail: jan.zielinski@\ngrysbet.pl"
+    result = _run([text])
+    assert result.bramka_ok
+    assert "Zieliński" not in result.strony[0]
+    assert result.strony[0].startswith("Z poważaniem\n[OSOBA 1]\n")
