@@ -68,6 +68,14 @@ def _typ_modelu(item: dict) -> str:
     return typ
 
 
+def _wyglada_na_adres(value: str) -> bool:
+    return bool(
+        re.search(r"\d", value)
+        or re.search(r"(?i)(?<!\w)(?:ul\.|al\.|pl\.|os\.|ulica\b|aleja\b)", value)
+        or re.search(r"(?<!\d)\d{2}-\d{3}(?!\d)", value)
+    )
+
+
 def _dopuszczalny(tekst: str, kandydat: dict, lowercase_words: set[str]) -> bool:
     typ = kandydat["typ"]
     source = kandydat.get("zrodlo", "")
@@ -164,11 +172,7 @@ def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, 
                 if re.match(r"(?i)^Urz(?:ąd|ędu|ędem|ędzie|ędowi)\b", value):
                     liczniki["niezgodne_z_typem"].add((value, typ))
                     continue
-                if kind == "adres" and not (
-                    re.search(r"\d", value)
-                    or re.search(r"(?i)(?<!\w)(?:ul\.|al\.|pl\.|os\.|ulica\b|aleja\b)", value)
-                    or re.search(r"(?<!\d)\d{2}-\d{3}(?!\d)", value)
-                ):
+                if kind == "adres" and not _wyglada_na_adres(value):
                     liczniki["niezgodne_z_typem"].add((value, typ))
                     continue
                 if kind in {"osoba", "firma"} and jest_terminem_umownym(value):
@@ -299,14 +303,20 @@ def anonimizuj(
                             and sum(char.isdigit() for char in value) < 3)
                         or value not in strony[finding.get("strona", 1) - 1]
                         or (typ in {"osoba", "firma"} and jest_terminem_umownym(value))
+                        # Kawałek z naprawy przechodzi tę samą kontrolę co fragment modelu: wyraz samymi małymi literami
+                        # i adres bez cyfry ani ulicy odpadają (pomiar 13.12.2026: „pdf” z nazwy pliku 28 razy jako adres).
+                        or (typ in {"osoba", "firma", "adres"} and value.islower())
+                        or (typ == "adres" and not _wyglada_na_adres(value))
                     ):
                         continue
-                    naprawione_kawalki.append({
+                    kawalek = {
                         "tekst": value,
                         "typ": typ,
                         "zrodlo": "naprawa",
                         "strona": finding.get("strona", 1),
-                    })
+                    }
+                    if _dopuszczalny(value, kawalek, lowercase_words):
+                        naprawione_kawalki.append(kawalek)
             candidates.extend(naprawione_kawalki)
             candidates.extend(findings)
             candidates = _deduplikuj(candidates)
