@@ -59,6 +59,45 @@ _ROLE_WORDS = set(_ROLES)
 _SPOJNIKI = {"lub", "oraz", "albo", "ale", "czy", "przez", "dla", "bez", "pod", "nad", "przy", "przed", "za"}
 _INSTYTUCJA = re.compile(r"(?i)^(?:Sąd|Sądu|Sądem|Sądzie|Sądowi|Urząd|Urzędu|Urzędem|Urzędzie|Urzędowi)$")
 
+# Pomiar 13.12.2026: wyrazy używane w dokumencie jako zwykłe słowa nie mogą
+# powodować szkód przez uznanie ich za część osoby.
+_WYRAZY_NIEOSOBOWE = {
+    "lub", "albo", "oraz", "and", "or", "the", "of", "nie", "tak",
+    "inny", "inna", "inne", "innej", "innego", "innemu", "innym", "innymi", "innych",
+    "powód", "powoda", "powodowi", "powodem", "powodzie", "powodu",
+    "powódka", "powódki", "powódce", "powódkę", "powódką",
+    "pozwany", "pozwanego", "pozwanemu", "pozwanym", "pozwani", "pozwanych", "pozwanymi",
+    "pozwana", "pozwanej", "pozwaną", "pozwane", "pozwanym", "pozwanymi",
+    "notariusz", "notariusza", "notariuszowi", "notariuszem", "notariuszu", "notariusze",
+    "notariuszy", "notariuszom", "notariuszami",
+    "beneficjent", "beneficjenta", "beneficjentowi", "beneficjentem", "beneficjencie",
+    "beneficjenci", "beneficjentów", "beneficjentom", "beneficjentami",
+}
+_WORD = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*", re.UNICODE)
+_EMAIL_OR_URL = re.compile(
+    r"(?i)[\w.+%-]+@[\w.-]+(?:\r?\n[\w.-]+)*\.[a-z]{2,}|(?:https?://|www\.)\S+",
+    re.UNICODE,
+)
+
+
+def _male_slowa_dokumentu(teksty: list[str]) -> set[str]:
+    lower = set()
+    for tekst in teksty:
+        excluded = [(match.start(), match.end()) for match in _EMAIL_OR_URL.finditer(tekst)]
+        for match in _WORD.finditer(tekst):
+            if match.group().islower() and not any(
+                start <= match.start() < end for start, end in excluded
+            ):
+                lower.add(match.group().casefold())
+    return lower
+
+
+def dopuszczalny_kandydat(tekst: str, lowercase_words: set[str], *, jawny: bool = False) -> bool:
+    words = [match.group().casefold() for match in _WORD.finditer(tekst)]
+    if any(word in _WYRAZY_NIEOSOBOWE for word in words):
+        return False
+    return jawny or not any(len(word) >= 2 and word in lowercase_words for word in words)
+
 
 @lru_cache(maxsize=1)
 def _roots() -> set[str]:

@@ -127,7 +127,7 @@ def test_w4_nipy_i_rachunki_moga_miec_pojedyncze_przelamanie():
     assert result.strony == ["[NIP] 500000\n0 PLN"]
 
 
-def test_w5_bank_spoldzielczy_z_miejscowoscia_jest_firma():
+def test_w5_bank_spoldzielczy_z_miejscowoscia_zostaje():
     cases = (
         ("prowadzony przez Bank Spółdzielczy w Grysbetowie w ciągu 14 dni", "Bank Spółdzielczy w Grysbetowie"),
         ("prowadzony przez Bank Społdzielczy w Grysbetowie w ciągu 14 dni", "Bank Społdzielczy w Grysbetowie"),
@@ -135,7 +135,7 @@ def test_w5_bank_spoldzielczy_z_miejscowoscia_jest_firma():
     )
     for prefix, bank in cases:
         result = anonimizuj([prefix], [], AtrapaModelu(lambda *_: []), naprawy=0)
-        assert result.strony == [prefix.replace(bank, "[FIRMA 1]")]
+        assert result.strony == [prefix]
 
 
 def test_w6_rozszerzone_formy_prawne_i_nawiasy_w_nazwie():

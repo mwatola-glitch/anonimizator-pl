@@ -8,7 +8,7 @@ Narzędzie nie przepisuje dokumentu. Model tylko wskazuje fragmenty do usunięci
 
 1. **Reguły z sumami kontrolnymi:** NIP, PESEL, REGON (9 i 14 cyfr), rachunek IBAN, zagraniczny numer VAT, KRS, numer księgi wieczystej (KW), telefon, e-mail, adres, numer umowy.
 2. **Osoby bez modelu:** lista 3595 imion z rejestru PESEL (`dane/imiona.txt`, źródło w `dane/ZRODLO.md`) z odmianą nazwisk, ruchomym „e” i zwrotami („Pani”, „p.”).
-3. **Firmy bez modelu:** nazwa przed formą prawną (polską i zagraniczną), po słowie typu „Spółdzielnia” czy „PPHU”, bank spółdzielczy z miejscowością oraz napis rozstrzelony zawierający formę prawną albo wykryty alias.
+3. **Firmy bez modelu:** nazwa przed formą prawną (polską i zagraniczną), po słowie typu „Spółdzielnia” czy „PPHU” oraz napis rozstrzelony zawierający formę prawną albo wykryty alias. Nazwy instytucji finansowych (lista `dane/instytucje.txt` oraz nazwy ze słowem bank, faktoring, factoring, leasing), rejestrów i urzędów zostają w tekście.
 4. **Model lokalny** (domyślnie `qwen3.5:9b`): wskazuje to, czego reguły nie znają, na przykład firmę bez formy prawnej.
 5. **Bramka:** sprawdza wynik regułami, warstwą bez modelu i drugim przejściem modelu, w tym pozostawione napisy rozstrzelone, a do tego, czy kwoty, stawki, okresy, daty i nazwy z `--zachowaj` są nietknięte. Gdy coś zostało, wynik nie powstaje (kod 3).
 

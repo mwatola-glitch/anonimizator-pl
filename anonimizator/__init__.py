@@ -68,6 +68,20 @@ def _typ_modelu(item: dict) -> str:
     return typ
 
 
+def _dopuszczalny(tekst: str, kandydat: dict, lowercase_words: set[str]) -> bool:
+    typ = kandydat["typ"]
+    source = kandydat.get("zrodlo", "")
+    if typ == "osoba":
+        return osoby.dopuszczalny_kandydat(
+            tekst, lowercase_words, jawny=(source == "usun")
+        )
+    if typ == "firma":
+        return not firmy.jest_instytucja(tekst) and not firmy.jest_urzedem(tekst)
+    if typ == "adres" and source in {"model", "naprawa"}:
+        return not firmy.adres_bez_nazwy(tekst)
+    return True
+
+
 def _zgodny_z_typem(value: str, typ: str) -> bool:
     if typ in {"osoba", "firma"}:
         return any(char.isalpha() for char in value)
@@ -80,6 +94,7 @@ def _zgodny_z_typem(value: str, typ: str) -> bool:
 
 def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, przejscie: str, liczniki: dict) -> list[dict]:
     out = []
+    lowercase_words = osoby._male_slowa_dokumentu(teksty)
     for page_no, tekst in enumerate(teksty, 1):
         page_start = len(out)
         protected = chronione.zakresy_chronione(tekst, zachowaj)
@@ -182,7 +197,7 @@ def _wszystkie_kandydaty(teksty: list[str], zachowaj: list[str], klient_modelu, 
             for match in firmy.rozstrzelone_podejrzane(tekst, aliases)
         ]
         out[page_start:page_start] = dispersed
-    return out
+    return [candidate for candidate in out if _dopuszczalny(candidate["tekst"], candidate, lowercase_words)]
 
 
 def _deduplikuj(kandydaci: list[dict]) -> list[dict]:
@@ -238,6 +253,8 @@ def anonimizuj(
                 if pattern and pattern.search(page)
             )
         candidates = explicit + firmy_raw + _wszystkie_kandydaty(strony, zachowaj, klient_modelu, "wykrycie", counters)
+        lowercase_words = osoby._male_slowa_dokumentu(strony)
+        candidates = [candidate for candidate in candidates if _dopuszczalny(candidate["tekst"], candidate, lowercase_words)]
         original_protected = [bramka.wartosci_chronione(page, zachowaj) for page in strony]
         candidates = _deduplikuj(candidates)
         for attempt in range(max(0, naprawy) + 1):
