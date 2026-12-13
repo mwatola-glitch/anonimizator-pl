@@ -51,7 +51,8 @@ def jest_instytucja(napis: str) -> bool:
 
 
 def jest_urzedem(napis: str) -> bool:
-    return bool(_POCZATEK_URZEDOWEJ.match(napis.lstrip()))
+    # Urząd także w środku nazwy („Pomorski Urząd Wojewódzki”): pomiar 13.12.2026, 1 z 40 dokumentów.
+    return bool(_POCZATEK_URZEDOWEJ.match(napis.lstrip()) or re.search(r"(?i)(?<!\w)urz(?:ąd|ędu|ędem|ędzie|ędowi)(?!\w)", napis))
 
 
 def adres_bez_nazwy(napis: str) -> bool:
