@@ -41,9 +41,12 @@ def jest_instytucja(napis: str) -> bool:
     words = re.findall(_letters, napis)
     if any(_SLOWA_INSTYTUCJONALNE.match(word) for word in words):
         return True
+    # Skróty biur informacji gospodarczej i kredytowej (KRD BIG, BIK, ERIF): pomiar 13.12.2026, „KRD BIG S.A.” w 2 z 40
+    # prawdziwych dokumentów; dłuższy kandydat z tym rdzeniem był zamieniany, a bramka zatrzymywała dokument.
     return bool(
         re.search(r"(?i)rejestr\w*.*(?:długów|sądow)", napis)
         or re.search(r"(?i)biur\w*.*informacj", napis)
+        or re.search(r"(?<!\w)(?:KRD|BIG|BIK|ERIF)(?!\w)", napis)
     )
 
 
