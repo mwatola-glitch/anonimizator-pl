@@ -94,3 +94,13 @@ def test_osoba_jan_zielinski_nadal_jest_zamieniana():
     result = _run([text])
     assert result.bramka_ok
     assert result.strony == ["Pełnomocnik: [OSOBA 1]."]
+
+
+@pytest.mark.parametrize(("text", "fragment"), [
+    ("Zaległości: Nie", "Nie"),
+    ("AKT NOTARIALNY, NOTARIUSZ", "NOTARIUSZ"),
+])
+def test_slowo_z_zamknietej_listy_z_modelu_nie_jest_osoba(text, fragment):
+    result = _run([text], [{"tekst": fragment, "typ": "osoba"}])
+    assert result.bramka_ok
+    assert result.strony == [text]
