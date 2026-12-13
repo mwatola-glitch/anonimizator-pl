@@ -63,3 +63,20 @@ def test_kontrola_prawdziwa_osoba_wskazana_przez_bramke_nadal_zamieniana():
     result = anonimizuj([text], [], _bramka([{"tekst": "Gerwazy Zieliński", "typ": "osoba"}]))
     assert result.bramka_ok
     assert "Zieliński" not in result.strony[0]
+
+
+def test_wystapienie_malymi_literami_nie_jest_zamieniane_przez_odmiane():
+    # Osoba wersalikami (odpis KRS) dawała wzorzec nazwiska z odmianą, który trafiał w „na jaki została utworzona”.
+    from anonimizator.zamiana import zamien_strony
+
+    text = "PREZES: JAN JAKI\nCzas, na jaki została utworzona spółka, w jakiej formie."
+    output, _ = zamien_strony([text], [{"tekst": "JAN JAKI", "typ": "osoba", "zrodlo": "osoby"}])
+    assert output == ["PREZES: [OSOBA 1]\nCzas, na jaki została utworzona spółka, w jakiej formie."]
+
+
+def test_alias_firmy_nie_zamienia_wyrazu_malymi_literami():
+    from anonimizator.zamiana import zamien_strony
+
+    text = "SIG Sp. z o.o. przesłała plik z podpisem sig."
+    output, _ = zamien_strony([text], [{"tekst": "SIG Sp. z o.o.", "typ": "firma", "zrodlo": "firmy"}])
+    assert output == ["[FIRMA 1] przesłała plik z podpisem sig."]
