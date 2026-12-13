@@ -72,6 +72,10 @@ _WYRAZY_NIEOSOBOWE = {
     "notariuszy", "notariuszom", "notariuszami",
     "beneficjent", "beneficjenta", "beneficjentowi", "beneficjentem", "beneficjencie",
     "beneficjenci", "beneficjentów", "beneficjentom", "beneficjentami",
+    # Runda 19, pomiar 13.12.2026: nagłówek „DATA WYMAGALNOŚCI”, „Rola”/„rolę” i „Israel Terrorists” jako osoba.
+    "data", "daty", "dacie", "datę", "datą", "dat", "datom", "datami", "datach",
+    "rola", "roli", "rolę", "rolą", "role", "ról", "rolom", "rolami", "rolach",
+    "terrorists",
 }
 _WORD = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*", re.UNICODE)
 _EMAIL_OR_URL = re.compile(

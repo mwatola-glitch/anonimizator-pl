@@ -72,9 +72,14 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
             variants = [(value, pattern) for value, pattern in variants if value != name]
         return variants
 
-    def matches(pattern, page, typ):
+    def matches(pattern, page, typ, source=""):
         for match in pattern.finditer(page):
+            # Runda 19, pomiar 13.12.2026: wystąpienie samymi małymi literami nie jest osobą ani firmą bez względu na drogę
+            # (odmiana nazwiska z odpisu wersalikami trafiała w „na jaki”, alias firmy w „sig”); lista --usun zostaje pełna.
             domain_after_www_label = bool(re.search(r"(?i)www\s*:\s*$", page[max(0, match.start() - 12):match.start()]))
+            w_adresie = domain_after_www_label or page[match.start() - 1:match.start()] in ("@", ".", "/")
+            if typ in ("osoba", "firma") and source != "usun" and not w_adresie and match.group().islower():
+                continue
             if typ == "firma" and not domain_after_www_label and match.group().islower() and any(
                 word.casefold() in lowercase_words
                 for word in re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", match.group(), re.UNICODE)
@@ -103,7 +108,7 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
             else:
                 patterns = [pattern for _, pattern in firm_patterns(candidate)]
             for page in strony:
-                offsets.extend(base + match.start() for pattern in patterns for match in matches(pattern, page, typ))
+                offsets.extend(base + match.start() for pattern in patterns for match in matches(pattern, page, typ, candidate.get("zrodlo", "")))
                 base += len(page) + len("\f")
             first = min(offsets, default=float("inf"))
             encje.append((first, -len(rdzenie_osoby(tekst)), tekst, typ))
@@ -142,7 +147,7 @@ def zamien_strony(strony: list[str], kandydaci: list[dict], zrodlo: str = "model
         found = []
         protected = chronione.zakresy_chronione(page)
         for pattern, token, typ, original, candidate_literal, source in variants:
-            for match in matches(pattern, page, typ):
+            for match in matches(pattern, page, typ, source):
                 if typ in TYPY_CYFROWE and chronione.przecina(match.start(), match.end(), protected):
                     continue
                 if typ not in TYPY_CYFROWE and any(start <= match.start() and match.end() <= end for start, end, _ in protected):

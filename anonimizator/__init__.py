@@ -79,6 +79,12 @@ def _wyglada_na_adres(value: str) -> bool:
 def _dopuszczalny(tekst: str, kandydat: dict, lowercase_words: set[str]) -> bool:
     typ = kandydat["typ"]
     source = kandydat.get("zrodlo", "")
+    # Runda 19, pomiar 13.12.2026: adres WWW zostaje z założenia (wskazanie modelu zatrzymywało 1 z 40 dokumentów),
+    # a osoba, firma albo adres samymi małymi literami („sig”, „jaki”, „rolę”) to zwykły wyraz.
+    if re.match(r"(?i)\s*(?:www\.|https?://)", tekst):
+        return False
+    if typ in {"osoba", "firma", "adres"} and source != "usun" and tekst.islower():
+        return False
     if typ == "osoba":
         return osoby.dopuszczalny_kandydat(
             tekst, lowercase_words, jawny=(source == "usun")
