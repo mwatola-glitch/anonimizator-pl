@@ -123,3 +123,10 @@ def test_bramka_firm_nie_zatrzymuje_na_wystapieniu_malymi_literami():
     kandydaci = [{"tekst": "PODSTAWA ZOBOWIĄZANIA GRYSBET S.A."}]
     assert bramka.powody_firm_raw(["Limit wyznaczony na podstawie danych."], kandydaci) == []
     assert bramka.powody_firm_raw(["Limit wyznaczony na Podstawie danych."], kandydaci) == ["firma -raw, strona 1"]
+
+
+def test_instytucja_z_ukladu_strony_nie_zatrzymuje_bramki():
+    text = "Wierzyciel: Krajowy Rejestr Długów Biuro Informacji Gospodarczej S.A.\nRachunek: Bank Grysbet S.A."
+    result = anonimizuj([text], [], AtrapaModelu(lambda *_: []), naprawy=0, strony_raw=[text])
+    assert result.bramka_ok, result.raport["bramka"]
+    assert result.strony == [text]
