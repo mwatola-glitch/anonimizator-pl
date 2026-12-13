@@ -46,10 +46,12 @@ def powody_rdzeni(teksty: list[str], osoby: list[str]) -> list[str]:
 
 def powody_firm_raw(teksty: list[str], kandydaci: list[dict]) -> list[str]:
     patterns = [pattern for candidate in kandydaci for _, pattern in firmy.wzorce_rdzenia_i_wierszy(candidate)]
+    # Wystąpienie pisane samymi małymi literami nie jest śladem firmy: rozlewanie zamian go nie obejmuje (runda 18, Z3),
+    # a rdzeń nagłówka typu „PODSTAWA” trafiał w „na podstawie” i zatrzymywał dokument (pomiar 13.12.2026, 2 z 40).
     return [
         f"firma -raw, strona {page_no}"
         for page_no, tekst in enumerate(teksty, 1)
-        if any(pattern.search(tekst) for pattern in patterns)
+        if any(match.group() != match.group().lower() for pattern in patterns for match in pattern.finditer(tekst))
     ]
 
 

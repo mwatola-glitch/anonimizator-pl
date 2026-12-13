@@ -1,6 +1,8 @@
 """Regułowe wykrywanie nazw firm po formie prawnej."""
 
 import re
+from functools import lru_cache
+from pathlib import Path
 
 from .odmiana import (
     FORMY_PRAWNE, ODSTEP_RAW, jest_terminem_umownym, nazwa_bez_formy_prawnej, rdzenie_osoby,
@@ -19,6 +21,42 @@ _first_word = rf'(?:\()?{_quotes}(?!\d+(?![\w-]))(?:[A-ZĄĆĘŁŃÓŚŹŻ]\.|{_
 _forms = wzorzec_form_prawnych(" ")
 _forms_raw = wzorzec_form_prawnych(ODSTEP_RAW)
 _granica = r"[^\W_]"
+_INSTYTUCJE = Path(__file__).resolve().parents[1] / "dane" / "instytucje.txt"
+_POCZATEK_URZEDOWEJ = re.compile(
+    r"(?i)^(?:gmin\w*|miast\w*|powiat\w*|województw\w*|urząd\w*|urzęd\w*|sąd\w*|skarb\w*)\b"
+)
+_SLOWA_INSTYTUCJONALNE = re.compile(r"(?i)^(?:bank|faktoring|factoring|leasing)")
+_SLOWA_ADRESOWE = re.compile(r"(?i)^(?:ust\.|nr|pkt|lit\.|poz\.|str\.|www|załącznik\w*|\d+)$")
+
+
+@lru_cache(maxsize=1)
+def _nazwy_instytucji() -> tuple[str, ...]:
+    return tuple(" ".join(value.casefold().split()) for value in _INSTYTUCJE.read_text(encoding="utf-8").splitlines() if value.strip())
+
+
+def jest_instytucja(napis: str) -> bool:
+    core = " ".join(alias(napis).casefold().split())
+    if any(core == name or core.startswith(name + " ") for name in _nazwy_instytucji()):
+        return True
+    words = re.findall(_letters, napis)
+    if any(_SLOWA_INSTYTUCJONALNE.match(word) for word in words):
+        return True
+    # Skróty biur informacji gospodarczej i kredytowej (KRD BIG, BIK, ERIF): pomiar 13.12.2026, „KRD BIG S.A.” w 2 z 40
+    # prawdziwych dokumentów; dłuższy kandydat z tym rdzeniem był zamieniany, a bramka zatrzymywała dokument.
+    return bool(
+        re.search(r"(?i)rejestr\w*.*(?:długów|sądow)", napis)
+        or re.search(r"(?i)biur\w*.*informacj", napis)
+        or re.search(r"(?<!\w)(?:KRD|BIG|BIK|ERIF)(?!\w)", napis)
+    )
+
+
+def jest_urzedem(napis: str) -> bool:
+    return bool(_POCZATEK_URZEDOWEJ.match(napis.lstrip()))
+
+
+def adres_bez_nazwy(napis: str) -> bool:
+    words = re.findall(r"[^\W\d_]+(?:\.[^\W\d_]+)*\.?|\d+", napis, re.UNICODE)
+    return not any(not _SLOWA_ADRESOWE.fullmatch(word) for word in words)
 
 
 def _wzorzec_firmy(odstep: str, formy: str) -> re.Pattern:
@@ -67,7 +105,10 @@ def wykryj(tekst: str, zachowaj: list[str] | None = None, *, raw: bool = False) 
             if first is None:
                 break
             word = first.group()
-            if word.casefold() not in stop_words and not jest_terminem_umownym(word):
+            if (
+                word.casefold() not in stop_words
+                and not jest_terminem_umownym(word)
+            ) or _SLOWA_INSTYTUCJONALNE.match(word):
                 break
             # Początkowa etykieta lub termin umowny nie jest częścią nazwy.
             label = re.match(rf"{re.escape(word)}{separator}", name, re.IGNORECASE)
