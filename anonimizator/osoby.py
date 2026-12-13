@@ -75,7 +75,7 @@ _WYRAZY_NIEOSOBOWE = {
 }
 _WORD = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*", re.UNICODE)
 _EMAIL_OR_URL = re.compile(
-    r"(?i)[\w.+%-]+@[\w.-]+(?:\r?\n[\w.-]+)*\.[a-z]{2,}|(?:https?://|www\.)\S+",
+    r"(?i)[\w.+%-]+@(?:\r?\n)?[\w.-]+(?:\r?\n[\w.-]+)*\.[a-z]{2,}|(?:https?://|www\.)\S+",  # łamanie po „@”: zestaw trudny 1, dok. 10
     re.UNICODE,
 )
 
