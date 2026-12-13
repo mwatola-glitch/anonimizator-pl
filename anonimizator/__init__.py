@@ -239,6 +239,8 @@ def anonimizuj(
             {**candidate, "strona": page_no, "raw": True}
             for page_no, page in enumerate(strony_raw or [], 1)
             for candidate in firmy.wykryj(page, zachowaj, raw=True)
+            # Ten sam filtr co przy zamianie: instytucja i urząd zostają w tekście, więc bramka ich nie szuka (runda 18).
+            if not firmy.jest_instytucja(candidate["tekst"]) and not firmy.jest_urzedem(candidate["tekst"])
         ]
         explicit = []
         for value in usun or []:
