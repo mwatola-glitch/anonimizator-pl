@@ -104,3 +104,13 @@ def test_slowo_z_zamknietej_listy_z_modelu_nie_jest_osoba(text, fragment):
     result = _run([text], [{"tekst": fragment, "typ": "osoba"}])
     assert result.bramka_ok
     assert result.strony == [text]
+
+
+@pytest.mark.parametrize("text", [
+    "ANALIZA WIARYGODNOŚCI PŁATNICZEJ KRD BIG S.A.\nPodmiot jest dopisany do bazy KRD BIG S.A. TAK",
+    "Raport z BIK oraz ERIF BIG S.A.",
+])
+def test_biura_informacji_gospodarczej_zostaja_bez_zatrzymania_bramki(text):
+    result = _run([text])
+    assert result.bramka_ok
+    assert result.strony == [text]
