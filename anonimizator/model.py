@@ -92,6 +92,44 @@ class OllamaKlient:
         except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             raise BladModelu("Odpowiedź Ollamy nie zawiera poprawnego JSON fragmentów") from exc
 
+    def forma(self, zdanie: str, nazwa: str) -> str:
+        schema = {
+            "type": "object",
+            "properties": {"forma": {"type": "string"}},
+            "required": ["forma"],
+            "additionalProperties": False,
+        }
+        user = (
+            f"W zdaniu poniżej znak ⟦X⟧ oznacza miejsce, w którym stoi nazwa „{nazwa}”. "
+            "Podaj tę nazwę w formie gramatycznej, której wymaga zdanie. "
+            "Nie zmieniaj pisowni ani kolejności wyrazów, zmieniaj tylko końcówki. "
+            "Odpowiedz JSON-em z polem forma."
+            f'\nZdanie: """{zdanie}"""'
+        )
+        payload = {
+            "model": self.model,
+            "stream": False,
+            "think": False,
+            "format": schema,
+            "keep_alive": "30s",
+            "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 4096},
+            "messages": [{"role": "user", "content": user}],
+        }
+        result = self._post(payload)
+        if result.get("done_reason") == "length":
+            raise BladModelu("Odpowiedź Ollamy została ucięta")
+        try:
+            parsed = json.loads(result["message"]["content"])
+            if (
+                not isinstance(parsed, dict)
+                or set(parsed) != {"forma"}
+                or not isinstance(parsed["forma"], str)
+            ):
+                raise ValueError("Niepoprawna forma")
+            return parsed["forma"]
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            raise BladModelu("Odpowiedź Ollamy nie zawiera poprawnego JSON formy") from exc
+
     def fragmenty(self, tekst: str, zachowaj: list[str], przejscie: str) -> list[dict]:
         del przejscie
         return self._fragmenty_z_podzialem(tekst, zachowaj, poziom=0)
