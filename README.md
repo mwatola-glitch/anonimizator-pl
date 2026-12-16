@@ -46,7 +46,7 @@ python3 przywroc.py odpowiedz.txt --slad slad.json --wyjscie wynik.txt
 - Podmieniane są wszystkie dokładne wystąpienia tokenów ujętych w nawiasy, a dłuższe tokeny są dopasowywane przed krótszymi.
 - Token rozpoznany w tekście, ale nieobecny w śladzie, pozostaje bez zmian.
 
-Opcja `--odmiana` używa lokalnego modelu do dobrania formy osoby do zdania. Przyjmowana jest tylko forma z taką samą liczbą wyrazów i tymi samymi rdzeniami co forma podstawowa, bez cyfr ani nawiasów; pozostałe odpowiedzi modelu są odrzucane na rzecz formy podstawowej. Przy błędzie modelu program zwraca kod 4 i nie zapisuje pliku wynikowego. Model i adres Ollamy można ustawić zmiennymi `ANONIMIZATOR_MODEL` oraz `ANONIMIZATOR_OLLAMA`; do testów `ANONIMIZATOR_ATRAPA_ODMIANY` wskazuje plik JSON z listą obiektów `{"nazwa":"...","forma":"..."}`.
+Opcja `--odmiana` używa lokalnego modelu do dobrania formy osoby do zdania. Przyjmowana jest tylko forma z taką samą liczbą wyrazów i tymi samymi rdzeniami co forma podstawowa, bez cyfr ani nawiasów; pozostałe odpowiedzi modelu są odrzucane na rzecz formy podstawowej. Przy błędzie modelu program zwraca kod 4 i nie zapisuje pliku wynikowego. Model i adres Ollamy można ustawić zmiennymi `ANONIMIZATOR_MODEL` oraz `ANONIMIZATOR_OLLAMA`; do testów `ANONIMIZATOR_ATRAPA_ODMIANY` wskazuje plik JSON z listą obiektów `{"nazwa":"...","forma":"..."}`. Domyślny model odmiany to Bielik 11B (`ANONIMIZATOR_MODEL_ODMIANY` albo `--model` zmienia go); pomiar w `docs/pomiar-2026-12-10.md`, sekcja o przywracaniu.
 
 Kody wyjścia: `0` oznacza, że w wyniku nie zostały niejednoznaczne ani nieznane tokeny; `2` oznacza błąd pliku lub śladu; `3` oznacza, że w zapisanym wyniku został token niejednoznaczny albo nieznany.
 

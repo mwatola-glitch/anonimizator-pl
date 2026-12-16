@@ -18,7 +18,9 @@ def _argumenty():
     parser.add_argument("--slad", required=True, help="plik JSON utworzony przez anonimizuj.py --slad")
     parser.add_argument("--wyjscie", required=True, help="plik wynikowy")
     parser.add_argument("--odmiana", action="store_true", help="dopasuj formy osób do zdań lokalnym modelem")
-    parser.add_argument("--model", default=os.environ.get("ANONIMIZATOR_MODEL", "qwen3.5:9b"))
+    # Domyślny model odmiany: pomiar 16.12.2026 na 13 fikstur (53 wystąpienia osób, docs/pomiar-2026-12-10.md):
+    # Bielik 11B i qwen3:14b po 36/53 form zgodnych z oryginałem, qwen3.5:9b 27/53, bez odmiany 32/53.
+    parser.add_argument("--model", default=os.environ.get("ANONIMIZATOR_MODEL_ODMIANY", "SpeakLeash/bielik-11b-v3.0-instruct:Q4_K_M"))
     parser.add_argument("--ollama", default=os.environ.get("ANONIMIZATOR_OLLAMA", "http://127.0.0.1:11434"))
     return parser.parse_args()
 
