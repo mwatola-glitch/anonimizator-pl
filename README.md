@@ -35,6 +35,21 @@ Sukces tworzy `strony.txt` i `raport.json` w katalogu wyjściowym. Raport nie za
 
 Do testów można ustawić `ANONIMIZATOR_ATRAPA` na ścieżkę pliku JSON z listą obiektów `{"tekst":"...","typ":"firma"}`. Atrapa zwraca tylko pozycje, których tekst występuje dosłownie w danym fragmencie, i nie łączy się z Ollamą.
 
+## Przywracanie oryginałów
+
+```sh
+python3 przywroc.py odpowiedz.txt --slad slad.json --wyjscie wynik.txt
+```
+
+- Token osoby lub firmy wraca do oryginału z pierwszego wpisu śladu dla tego tokenu.
+- Token wspólny, taki jak `[NIP]` lub `[PESEL]`, wraca tylko wtedy, gdy wszystkie jego wpisy śladu mają ten sam oryginał po ujednoliceniu białych znaków; gdy ślad zawiera kilka wartości, token zostaje.
+- Podmieniane są wszystkie dokładne wystąpienia tokenów ujętych w nawiasy, a dłuższe tokeny są dopasowywane przed krótszymi.
+- Token rozpoznany w tekście, ale nieobecny w śladzie, pozostaje bez zmian.
+
+Osoba wraca w formie z pierwszego wpisu śladu, więc w odpowiedzi modelu forma może nie pasować do zdania, jeśli wymaga ono innego przypadku gramatycznego.
+
+Kody wyjścia: `0` oznacza, że w wyniku nie zostały niejednoznaczne ani nieznane tokeny; `2` oznacza błąd pliku lub śladu; `3` oznacza, że w zapisanym wyniku został token niejednoznaczny albo nieznany.
+
 ## Kody wyjścia
 
 - `0` anonimizacja zakończona i bramka zaliczona
