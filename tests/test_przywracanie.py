@@ -24,7 +24,7 @@ class AtrapaOdmiany:
         return next(self.formy)
 
 
-def test_osoba_uzywa_pierwszej_formy_a_firma_pierwszego_wpisu():
+def test_osoba_wybiera_najkrotsza_forme_a_firma_pierwszego_wpisu():
     from anonimizator.przywracanie import przywroc
 
     wynik = przywroc(
@@ -126,7 +126,7 @@ def test_odmiana_odrzuca_formy_niezgodne_z_rdzeniami_liczba_slow_lub_tokenami():
 def test_odmiana_nie_wywoluje_modelu_dla_firmy_ani_tokenu_wspolnego():
     from anonimizator.przywracanie import przywroc
 
-    odmiana = AtrapaOdmiany([])
+    odmiana = AtrapaOdmiany(["Anna Zielińska"])
     wynik = przywroc(
         "[FIRMA 1] i [NIP] oraz [OSOBA 1].",
         _slad(("Firma Testowa sp. z o.o.", "[FIRMA 1]"), ("Anna Zielińska", "[OSOBA 1]")),

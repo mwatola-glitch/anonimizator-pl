@@ -41,12 +41,12 @@ Do testów można ustawić `ANONIMIZATOR_ATRAPA` na ścieżkę pliku JSON z list
 python3 przywroc.py odpowiedz.txt --slad slad.json --wyjscie wynik.txt
 ```
 
-- Token osoby lub firmy wraca do oryginału z pierwszego wpisu śladu dla tego tokenu.
+- Dla osoby wybierana jest najkrótsza forma z wpisów śladu zawierających wyraz będący imieniem z listy PESEL; przy remisie zachowana jest kolejność wpisów. Gdy nie ma takiego wpisu, używana jest pierwsza forma. Firma wraca do oryginału z pierwszego wpisu śladu dla tego tokenu.
 - Token wspólny, taki jak `[NIP]` lub `[PESEL]`, wraca tylko wtedy, gdy wszystkie jego wpisy śladu mają ten sam oryginał po ujednoliceniu białych znaków; gdy ślad zawiera kilka wartości, token zostaje.
 - Podmieniane są wszystkie dokładne wystąpienia tokenów ujętych w nawiasy, a dłuższe tokeny są dopasowywane przed krótszymi.
 - Token rozpoznany w tekście, ale nieobecny w śladzie, pozostaje bez zmian.
 
-Osoba wraca w formie z pierwszego wpisu śladu, więc w odpowiedzi modelu forma może nie pasować do zdania, jeśli wymaga ono innego przypadku gramatycznego.
+Opcja `--odmiana` używa lokalnego modelu do dobrania formy osoby do zdania. Przyjmowana jest tylko forma z taką samą liczbą wyrazów i tymi samymi rdzeniami co forma podstawowa, bez cyfr ani nawiasów; pozostałe odpowiedzi modelu są odrzucane na rzecz formy podstawowej. Przy błędzie modelu program zwraca kod 4 i nie zapisuje pliku wynikowego. Model i adres Ollamy można ustawić zmiennymi `ANONIMIZATOR_MODEL` oraz `ANONIMIZATOR_OLLAMA`; do testów `ANONIMIZATOR_ATRAPA_ODMIANY` wskazuje plik JSON z listą obiektów `{"nazwa":"...","forma":"..."}`.
 
 Kody wyjścia: `0` oznacza, że w wyniku nie zostały niejednoznaczne ani nieznane tokeny; `2` oznacza błąd pliku lub śladu; `3` oznacza, że w zapisanym wyniku został token niejednoznaczny albo nieznany.
 
